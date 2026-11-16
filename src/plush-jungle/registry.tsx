@@ -10,6 +10,7 @@ import { projects } from '@/data/projects';
 import { BLEED, BleedShadow, EDGE, LitEdge, PLATE_LOOK } from '@/components/foil-card';
 import { useDialKit } from 'dialkit';
 import { BalatroCarousel } from '@/prototypes/balatro';
+import { CornerBox, MediaSample, type CornerMode } from '@/prototypes/corners';
 
 export interface CanvasControl {
   /** `switch` is an on/off (value 0 or 1); the default is a stepper */
@@ -76,6 +77,30 @@ function CurrentCard({ v }: { v: Record<string, number> }) {
   );
 }
 
+/** The project media block with one kind of corner, and its settings. */
+const corner = (label: string, mode: CornerMode, controls: CanvasControl[]): CanvasFrame => ({
+  label,
+  width: 560,
+  height: 420,
+  controls: [
+    ...controls,
+    { kind: 'switch', key: 'overlay', label: 'Show round corner', min: 0, max: 1, step: 1, value: 0 },
+  ],
+  render: (v) => (
+    <div style={{ position: 'absolute', inset: 24 }}>
+      <CornerBox
+        mode={mode}
+        radius={v.radius}
+        curve={v.curve ?? 2}
+        smoothing={v.smoothing ?? 0}
+        overlay={v.overlay === 1}
+      >
+        <MediaSample />
+      </CornerBox>
+    </div>
+  ),
+});
+
 export const canvasEntries: CanvasEntry[] = [
   {
     id: 'current',
@@ -99,6 +124,24 @@ export const canvasEntries: CanvasEntry[] = [
         ],
         render: (v) => <CurrentCard v={v} />,
       },
+    ],
+  },
+  {
+    id: 'media-corners',
+    title: 'Project media — corner shape',
+    note: 'The media block is now 24px. iOS does not round with a circle: its corner leaves the edge earlier and eases in. Three ways to get that. Switch on "Show round corner" to see the difference as a red outline.',
+    frames: [
+      corner('A · Round — border-radius, a circular arc (today)', 'round', [
+        ctl('radius', 'Radius (px)', 0, 60, 1, 24),
+      ]),
+      corner('B · CSS squircle — corner-shape: superellipse(k), Chromium only', 'css', [
+        ctl('radius', 'Radius (px)', 0, 60, 1, 24),
+        ctl('curve', 'Curve (1 round, 2.3 about iOS)', 1, 4, 0.05, 2.3),
+      ]),
+      corner('C · Smoothed path — Figma / iOS corner smoothing, every browser', 'path', [
+        ctl('radius', 'Radius (px)', 0, 60, 1, 24),
+        ctl('smoothing', 'Smoothing (0.6 is iOS)', 0, 1, 0.05, 0.6),
+      ]),
     ],
   },
 ];
