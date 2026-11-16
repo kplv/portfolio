@@ -4,4 +4,7 @@
   inset: 0;
   isolation: isolate;
   overflow: hidden;
+  /* iOS Safari does not clip a canvas to the rounded, transformed card it sits
+     in, so the canvas carries the card's radius itself */
+  border-radius: inherit;
 }

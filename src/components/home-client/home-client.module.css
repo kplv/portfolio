@@ -73,9 +73,14 @@
     --home-height: calc(100svh - 72px - 20px);
   }
 
+  /* the cards nearly touch the screen sides: the box is the viewport width
+     (less 4px a side) instead of the page column */
   .homeCarousel {
     order: -1;
     min-height: 200px;
+    width: calc(100vw - 8px);
+    max-width: none;
+    margin-left: calc(50% - 50vw + 4px);
   }
 
   .homeText {
