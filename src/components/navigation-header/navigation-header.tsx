@@ -27,8 +27,8 @@ export function NavigationHeader() {
     pathname === '/about' || isProjectRoute ? 'back' : 'theme';
 
   const showBack = routeState === 'back';
-  const isAbout = pathname === '/about';
-  const showThemeToggle = !isAbout && !isProjectRoute;
+  /* the colour mode switch is on every page, content pages included */
+  const showThemeToggle = true;
 
   const handleNavigateHome = useCallback(() => {
     router.push('/');
