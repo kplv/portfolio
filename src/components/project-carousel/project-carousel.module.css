@@ -1,0 +1,89 @@
+/* Ring on top, the front project's title right under it. The
+   stage is only as tall as the ring's own frame (its 476:340
+   ratio) and sits at the top of the column, so the cards ride
+   up and the title follows them rather than the bottom of the
+   screen. When the column is short the stage shrinks and the
+   ring scales down to fit. */
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.stage {
+  position: relative;
+  flex: 0 1 auto;
+  width: 100%;
+  aspect-ratio: 476 / 340;
+  min-height: 0;
+  /* the frame keeps 24 of its 476 units of air under the front
+     card (340 tall, card 292). That air scales with the ring, so
+     it is cancelled as a share of the width (a vertical margin %
+     resolves against width) and --title-gap is then the real
+     space between card and title (DialKit: Carousel → titleGap) */
+  margin-bottom: calc(-24 / 476 * 100% + var(--title-gap, 8px));
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+}
+
+.title {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  /* same type as the intro text on the left */
+  font-family: inherit;
+  font-size: var(--text-primary-size);
+  font-weight: var(--text-primary-weight);
+  line-height: var(--text-primary-line-height);
+  color: var(--text-primary-color);
+  white-space: nowrap;
+  text-align: center;
+  cursor: pointer;
+  /* hidden until someone is using the ring: pointer over it,
+     dragging it (the pointer is over it then too), or keyboard
+     focus in it. :focus-visible rather than :focus-within, so a
+     mouse click that focuses the track does not pin it on. */
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.root:hover .title,
+.root:has(:focus-visible) .title {
+  opacity: 1;
+}
+
+/* touch devices have no hover to reveal it, so it stays on */
+@media (hover: none) {
+  .title {
+    opacity: 1;
+  }
+}
+
+.title:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

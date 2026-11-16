@@ -47,6 +47,10 @@
   background-color: color-mix(in oklch, currentColor 15%, transparent);
 }
 
+.button[aria-pressed='true'] {
+  background-color: color-mix(in oklch, currentColor 10%, transparent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .button {
     transition: none;

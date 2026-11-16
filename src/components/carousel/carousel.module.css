@@ -1,0 +1,151 @@
+/* ══ Carousel ═══════════════════════════════════════════════
+   Cards that drift at rest, give under the pointer, and can be
+   thrown round a ring. Three motions on three nested elements,
+   one transform each — see the note in carousel.tsx for why
+   they cannot share a node. */
+
+/* ── the box the stage is fitted into ──────────────────────
+   Bencho's design tokens, mapped onto this project's own and
+   scoped here so nothing leaks out:
+     --bg         the page ground
+     --font-ui    the UI face
+     --ink-rgb    primary text colour, as bare r g b (the CSS
+                  builds rgba() from it) — approximates
+                  --text-primary-color, which is oklch
+     --shadow-rgb the shadow under each card */
+.fit {
+  --bg: var(--background-color);
+  --font-ui: var(--font-favorit), system-ui, sans-serif;
+  --ink-rgb: 15, 61, 51;
+  --shadow-rgb: 9, 14, 28;
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+:global([data-theme='dark']) .fit {
+  --ink-rgb: 255, 255, 255;
+  --shadow-rgb: 0, 0, 0;
+}
+
+/* the stage keeps its own fixed size and is scaled into .fit
+   from the middle, so its arithmetic never changes with the
+   layout */
+.car {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: center;
+  font-family: var(--font-ui);
+}
+
+/* ── the frame is only a frame ─────────────────────────────
+   No background, no clip, no mask. The cards are on a ring
+   and never reach an edge, so nothing here has to answer what
+   happens when they do. */
+.track {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.track[data-held='true'] {
+  cursor: grabbing;
+}
+
+.track:focus-visible {
+  outline: none;
+}
+
+/* the ring goes on the front card, not on an invisible box around
+   them — a faint line round empty space was below 3:1 and said
+   nothing about what Enter would open */
+.track:focus-visible .slot[data-front='true'] .card {
+  outline: 2px solid rgba(var(--ink-rgb), 0.9);
+  outline-offset: 4px;
+}
+
+/* the slot holds WHERE on the ring and the card's own resting
+   ANGLE, written per frame by the component — so it carries no
+   transition of its own, or the easing and the drag would
+   re-interpolate against each other and what you would see is
+   the transition rather than the finger */
+.slot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: center;
+  /* the one element JS writes a transform to every frame */
+  will-change: transform;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── the drift ──────────────────────────────────────────────
+   Keyframes rather than a loop: a rAF per card would be a
+   permanent loop for motion nobody is watching. This runs on
+   the compositor and pauses itself when the tab hides. The
+   period is set per card and deliberately does not divide
+   into its neighbours' — that is what stops the ring
+   breathing in unison.
+
+   The perspective lives HERE, not on the track: on the track
+   a card at the edge would tilt toward the middle of the stage
+   rather than toward the finger on it. Each card is its own
+   object being touched and wants its own vanishing point. */
+.float {
+  width: 100%;
+  height: 100%;
+  perspective: 760px;
+  animation: car-bob 5s ease-in-out infinite;
+}
+
+.card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center;
+  /* no transition: the tilt is sprung in the component, and a
+     transition on top would be a second opinion about how this
+     card settles */
+}
+
+.sheen {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float {
+    animation: none;
+  }
+}
+
+@keyframes car-bob {
+  0%,
+  100% {
+    transform: translateY(calc(var(--lift, 4px) * -1)) rotate(calc(var(--sway, 1deg) * -1));
+  }
+  50% {
+    transform: translateY(var(--lift, 4px)) rotate(var(--sway, 1deg));
+  }
+}

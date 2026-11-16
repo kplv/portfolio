@@ -1,0 +1,192 @@
+'use client';
+
+import { forwardRef, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { motion, type HTMLMotionProps } from 'motion/react';
+import { useDialKit, type DialConfig } from 'dialkit';
+import { TextMorph } from 'torph/react';
+import { Carousel } from '@/components/carousel';
+import { LiquidCard } from '@/components/liquid-card';
+import type { Project } from '@/data/projects';
+import { useResolvedProjectAccent } from '@/hooks/use-resolved-project-accent';
+import { defaultTitleMorph, useTitleMorphDial, type TitleMorph } from './use-title-morph-dial';
+import styles from './project-carousel.module.css';
+
+/** Defaults match Bencho's shipped values; 50 on the 0..100 knobs is "as tuned". */
+const carouselDialConfig = {
+  float: [16, 0, 100],
+  sink: [50, 0, 100],
+  settle: [30, 0, 100],
+  spread: [138, 0, 200],
+  depth: [100, 0, 150],
+  corner: [24, 0, 40],
+  /** Seconds per full turn; 0 is off. */
+  spin: [30, 0, 60],
+  /** px between the bottom of the front card and the title, at any ring scale. */
+  titleGap: [24, -40, 60],
+} satisfies DialConfig;
+
+/** As tuned by hand in the plush jungle. */
+const carouselDefaults = {
+  float: 16,
+  sink: 50,
+  settle: 30,
+  spread: 138,
+  depth: 100,
+  corner: 24,
+  spin: 30,
+  titleGap: 24,
+};
+type CarouselDial = typeof carouselDefaults;
+
+/** Which card was at the front when each persisted carousel last unmounted. */
+const lastFront = new Map<string, number>();
+
+export interface ProjectCarouselProps extends Omit<HTMLMotionProps<'div'>, 'children'> {
+  projects: Project[];
+  /** `solid` is the flat accent card; `liquid` is the WebGL plastic-bag card. */
+  variant?: 'solid' | 'liquid';
+  /** Remember the front card under this key, so coming back from a project lands on it. */
+  persistKey?: string;
+  /** Custom card face (e.g. a prototype). Wins over `variant`. */
+  renderFace?: (project: Project) => ReactNode;
+  /** Overrides the dial's spin (seconds per turn) — for fixed board states. */
+  spin?: number;
+  /** Register the DialKit panels for this instance. Off by default: the
+   *  panels only mount on /plush-jungle, and one tuned instance per board is enough. */
+  tunable?: boolean;
+  onActiveChange?: (project: Project) => void;
+  onProjectClick?: (project: Project) => void;
+}
+
+/** Card face for now: the project's accent. Later this becomes the device-framed image. */
+function ProjectCardFace({ project }: { project: Project }) {
+  const accent = useResolvedProjectAccent(project);
+  return <div className={styles.face} style={{ background: accent }} />;
+}
+
+function LiquidCardFace({ project }: { project: Project }) {
+  const accent = useResolvedProjectAccent(project);
+  return <LiquidCard className={styles.face} accent={accent} />;
+}
+
+type ViewProps = Omit<ProjectCarouselProps, 'tunable'> & {
+  dial: CarouselDial;
+  morph: TitleMorph;
+};
+
+const ProjectCarouselView = forwardRef<HTMLDivElement, ViewProps>(
+  function ProjectCarouselView(
+    {
+      dial,
+      morph,
+      projects,
+      variant = 'solid',
+      renderFace,
+      persistKey,
+      spin,
+      onActiveChange,
+      onProjectClick,
+      className,
+      style,
+      ...motionProps
+    },
+    ref,
+  ) {
+    const [opensOn] = useState(() =>
+      persistKey ? Math.min(lastFront.get(persistKey) ?? 0, projects.length - 1) : 0,
+    );
+    const [activeIndex, setActiveIndex] = useState(opensOn);
+    const active = projects[activeIndex] ?? projects[0];
+
+    /* the title swaps live; screen readers hear the name once the ring
+       has stopped on it, not every card it passes during a drag */
+    const [announced, setAnnounced] = useState(active.name);
+    useEffect(() => {
+      const id = setTimeout(() => setAnnounced(active.name), 300);
+      return () => clearTimeout(id);
+    }, [active.name]);
+
+    const handleActive = useCallback(
+      (i: number) => {
+        setActiveIndex(i);
+        if (persistKey) lastFront.set(persistKey, i);
+        onActiveChange?.(projects[i]);
+      },
+      [onActiveChange, projects, persistKey],
+    );
+    const handleSelect = useCallback(
+      (i: number) => onProjectClick?.(projects[i]),
+      [onProjectClick, projects],
+    );
+
+    return (
+      <motion.div
+        ref={ref}
+        {...motionProps}
+        className={[styles.root, className].filter(Boolean).join(' ')}
+        style={{
+          ...style,
+          ['--title-gap' as string]: `${dial.titleGap}px`,
+        }}
+      >
+        <div className={styles.stage}>
+          <Carousel
+            items={projects}
+            getKey={(p) => p.id}
+            getLabel={(p) => p.name}
+            renderCard={(p) =>
+              renderFace ? (
+                renderFace(p)
+              ) : variant === 'liquid' ? (
+                <LiquidCardFace project={p} />
+              ) : (
+                <ProjectCardFace project={p} />
+              )
+            }
+            opensOn={opensOn}
+            bare={variant === 'liquid'}
+            onActiveChange={handleActive}
+            onSelect={handleSelect}
+            float={dial.float}
+            sink={dial.sink}
+            settle={dial.settle}
+            orbit={dial.spread}
+            depth={dial.depth}
+            corner={dial.corner}
+            spin={spin ?? dial.spin}
+          />
+        </div>
+        <button
+          type="button"
+          className={styles.title}
+          onClick={() => onProjectClick?.(active)}
+        >
+          <TextMorph as="span" {...morph}>
+            {active.name}
+          </TextMorph>
+        </button>
+        <div role="status" className={styles.srOnly}>
+          {announced}
+        </div>
+      </motion.div>
+    );
+  },
+);
+
+const TunedProjectCarousel = forwardRef<HTMLDivElement, Omit<ProjectCarouselProps, 'tunable'>>(
+  function TunedProjectCarousel(props, ref) {
+    const dial = useDialKit('Carousel', carouselDialConfig);
+    const morph = useTitleMorphDial();
+    return <ProjectCarouselView ref={ref} {...props} dial={dial} morph={morph} />;
+  },
+);
+
+export const ProjectCarousel = forwardRef<HTMLDivElement, ProjectCarouselProps>(
+  function ProjectCarousel({ tunable, ...props }, ref) {
+    return tunable ? (
+      <TunedProjectCarousel ref={ref} {...props} />
+    ) : (
+      <ProjectCarouselView ref={ref} {...props} dial={carouselDefaults} morph={defaultTitleMorph} />
+    );
+  },
+);

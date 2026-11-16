@@ -7,7 +7,7 @@ import { AboutSectionContent } from '@/components/about-client/about-client';
 import { IntroText } from '@/components/intro-text';
 import { NavigationHeader } from '@/components/navigation-header';
 import { ProjectDetail } from '@/components/project-detail';
-import { ProjectList } from '@/components/project-list';
+import { ProjectCarousel } from '@/components/project-carousel';
 import { ArenaIcon } from '@/components/icons/arena-icon';
 import { LinkedInIcon } from '@/components/icons/linkedin-icon';
 import { SocialLink } from '@/components/social-link/social-link';
@@ -22,6 +22,9 @@ import { useOrderedRouteSectionVariants } from '@/hooks/use-ordered-route-sectio
 import styles from './home-client.module.css';
 
 const DEFAULT_TITLE = 'Denis Kopylov — Product Designer';
+const INTRO_HEADER = 'Denis Kopylov';
+const INTRO_TEXT =
+  'Product designer. I code, tinker animations, and enjoy squishy buttons. Derzeit bin ich bei Finanzfluss.';
 const ABOUT_TITLE = 'About — Denis Kopylov';
 
 export interface HomeClientProps {
@@ -32,7 +35,6 @@ export interface HomeClientProps {
 
 const MotionIntroText = motion(IntroText);
 const MotionSocialLinkList = motion(SocialLinkList);
-const MotionProjectList = motion(ProjectList);
 
 export function HomeClient({ projects, className }: HomeClientProps) {
   const shouldReduceMotion = useReducedMotion();
@@ -50,6 +52,12 @@ export function HomeClient({ projects, className }: HomeClientProps) {
   const showNavPadding = isHome || isAbout || isProject;
 
   const router = useRouter();
+
+  /** Carousel shows only visible projects; hidden ones keep their routes. */
+  const carouselProjects = useMemo(
+    () => projects.filter((p) => !p.hidden),
+    [projects],
+  );
 
   const handleOpenProject = useCallback(
     (project: Project) => {
@@ -106,16 +114,17 @@ export function HomeClient({ projects, className }: HomeClientProps) {
                 />
               </motion.div>
             ) : (
-              <motion.div key="home" style={{ display: 'contents' }}>
+              <motion.div key="home" className={styles.home}>
+                <div className={styles.homeText}>
                 <MotionIntroText
                   variants={homeSectionVariants}
                   custom={{ enterOrder: 0, exitOrder: 2 }}
                   initial={shouldReduceMotion ? reducedState : 'hidden'}
                   animate={shouldReduceMotion ? reducedState : 'show'}
                   exit={shouldReduceMotion ? reducedState : 'exit'}
-                  header="Denis Kopylov"
+                  header={INTRO_HEADER}
                   plainHeader
-                  text="Product designer. I code, tinker animations, and enjoy squishy buttons. Derzeit bin ich bei Finanzfluss."
+                  text={INTRO_TEXT}
                 />
 
                 <MotionSocialLinkList
@@ -137,14 +146,17 @@ export function HomeClient({ projects, className }: HomeClientProps) {
                   />
                   <SocialLink href="/about" text="About" />
                 </MotionSocialLinkList>
+                </div>
 
-                <MotionProjectList
+                <ProjectCarousel
+                  className={styles.homeCarousel}
                   variants={homeSectionVariants}
                   custom={{ enterOrder: 2, exitOrder: 0 }}
                   initial={shouldReduceMotion ? reducedState : 'hidden'}
                   animate={shouldReduceMotion ? reducedState : 'show'}
                   exit={shouldReduceMotion ? reducedState : 'exit'}
-                  projects={projects}
+                  projects={carouselProjects}
+                  persistKey="home"
                   onProjectClick={handleOpenProject}
                 />
               </motion.div>

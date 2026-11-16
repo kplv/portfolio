@@ -15,3 +15,42 @@
 .contentPadNav {
   padding-top: 56px;
 }
+
+/* ── home: text + carousel, together exactly one screen ─────
+   56px fixed nav + the page's 32px padding top and bottom. */
+.home {
+  --home-height: calc(100svh - 56px - 64px);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: stretch;
+  gap: 32px;
+  width: 100%;
+  height: var(--home-height);
+  min-height: 420px;
+}
+
+.homeText {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  min-width: 0;
+}
+
+.homeCarousel {
+  min-height: 0;
+}
+
+/* tablet + phone: text above, carousel takes what is left */
+@media screen and (max-width: 1024px) {
+  .home {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .homeCarousel {
+    flex: 1 1 auto;
+    min-height: 240px;
+  }
+}

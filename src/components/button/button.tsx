@@ -13,9 +13,11 @@ export interface ButtonProps {
   onClick?: (e: React.MouseEvent) => void;
   className?: string;
   hitSlop?: 'default' | 'info';
+  /** Toggle state for buttons that switch something on and off. */
+  pressed?: boolean;
 }
 
-export function Button({ label, icon, themeSwitch, onClick, className, hitSlop = 'default' }: ButtonProps) {
+export function Button({ label, icon, themeSwitch, onClick, className, hitSlop = 'default', pressed }: ButtonProps) {
   const shouldReduceMotion = useReducedMotion();
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -48,6 +50,8 @@ export function Button({ label, icon, themeSwitch, onClick, className, hitSlop =
         .filter(Boolean)
         .join(' ')}
       onClick={handleClick}
+      aria-pressed={pressed}
+      aria-label={themeSwitch ? (isDark ? 'Switch to light theme' : 'Switch to dark theme') : undefined}
       whileTap={
         shouldReduceMotion
           ? undefined

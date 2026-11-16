@@ -52,6 +52,8 @@ export interface Project {
    * Home card: omit the default ". " between `name` and `description` (e.g. title ends with "…").
    */
   hideSeparator?: boolean;
+  /** Hidden from the home carousel; the project route still works. */
+  hidden?: boolean;
   /**
    * Project accent: a CSS color or a CSS gradient (use `oklch()` stops for gradients).
    * For non-text UI that needs a single color, the last stop of a gradient is used.
