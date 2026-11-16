@@ -35,8 +35,12 @@
 }
 
 @media screen and (max-width: 428px) {
+  .container {
+    padding-bottom: 16px;
+  }
+
   .text {
-    margin-bottom: 32px;
+    margin-bottom: 16px;
   }
 
   /* Plain header shares .text styles; keep header-to-text spacing on .container gap. */

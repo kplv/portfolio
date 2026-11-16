@@ -57,3 +57,29 @@
     min-height: 240px;
   }
 }
+
+/* phone: the cards first, the text under them. Both sit inside the one
+   screen (--home-height is svh, so the browser bar can't push the text
+   off): the text takes what it needs, the carousel the rest. The cards keep
+   72px under the top edge (the theme button ends at about 60), so they sit
+   clear of it instead of right under it. */
+@media screen and (max-width: 600px) {
+  .root .contentPadNav {
+    padding-top: 72px;
+    padding-bottom: 20px;
+  }
+
+  .home {
+    --home-height: calc(100svh - 72px - 20px);
+  }
+
+  .homeCarousel {
+    order: -1;
+    min-height: 200px;
+  }
+
+  .homeText {
+    flex: none;
+    padding-top: 16px;
+  }
+}

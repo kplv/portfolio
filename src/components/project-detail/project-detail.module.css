@@ -7,7 +7,10 @@
 }
 
 .panelContent {
+  /* the column is as wide as the media (same steps as media-block), and
+     sits in the middle of the page; what is inside stays left-aligned */
   width: 100%;
+  max-width: min(55vw, 1024px);
   margin: 0 auto;
   padding-top: 64px;
   /* padding: 64px 64px 80px; */
@@ -34,8 +37,15 @@
   width: 100%;
 }
 
+@media screen and (max-width: 1280px) {
+  .panelContent {
+    max-width: min(65vw, 1024px);
+  }
+}
+
 @media screen and (max-width: 900px) {
   .panelContent {
+    max-width: 100%;
     gap: 64px;
   }
 
