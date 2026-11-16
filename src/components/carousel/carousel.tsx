@@ -720,12 +720,12 @@ function Card({
        the gradients land in the same place at any drawn scale */
     const px = ((x + 1) / 2) * 100;
     const py = ((y + 1) / 2) * 100;
-    const dark = deep * 0.5 * lit;
+    const dark = deep * 0.9 * lit;
     /* the rim is a hint, not a highlight: any brighter and a
        white wash slides across the picture and reads as a sheen
        laid ON it rather than as the far edge of a dented surface
        catching light */
-    const rim = deep * 0.16 * lit;
+    const rim = deep * 0.3 * lit;
     s.style.backgroundImage = `radial-gradient(44% 36% at ${px.toFixed(1)}% ${py.toFixed(1)}%, rgba(9, 14, 28, ${dark.toFixed(3)}) 0%, rgba(9, 14, 28, 0) 100%), radial-gradient(54% 44% at ${(100 - px).toFixed(1)}% ${(100 - py).toFixed(1)}%, rgba(255, 255, 255, ${rim.toFixed(3)}) 0%, rgba(255, 255, 255, 0) 100%)`;
   }, [deep]);
 
@@ -826,7 +826,10 @@ function Card({
           ref={sheen}
           className={styles.sheen}
           aria-hidden="true"
-          style={{ borderRadius: corner }}
+          /* soft-light, so the dent deepens colour without painting a flat
+             black patch: on white it does nothing, on a colour it only shades
+             it, and the rim lifts instead of washing out */
+          style={{ borderRadius: corner, mixBlendMode: 'soft-light' }}
         />
       )}
     </div>

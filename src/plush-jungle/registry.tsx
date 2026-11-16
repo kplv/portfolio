@@ -8,7 +8,8 @@
 import type { ReactNode } from 'react';
 import { projects } from '@/data/projects';
 import { BLEED, BleedShadow, EDGE, LitEdge, PLATE_LOOK } from '@/components/foil-card';
-import { BalatroCarousel, FramingDial } from '@/prototypes/balatro';
+import { useDialKit } from 'dialkit';
+import { BalatroCarousel } from '@/prototypes/balatro';
 
 export interface CanvasControl {
   /** `switch` is an on/off (value 0 or 1); the default is a stepper */
@@ -50,12 +51,36 @@ const ctl = (
   value: number,
 ): CanvasControl => ({ key, label, min, max, step, value });
 
+/** The current card, with its one DialKit dial: how strong the foil is. */
+function CurrentCard({ v }: { v: Record<string, number> }) {
+  const d = useDialKit('Card', { intensity: [PLATE_LOOK.intensity, 0, 1.5, 0.05] });
+  return (
+    <BalatroCarousel
+      projects={visible}
+      edition="plate"
+      overrides={{
+        intensity: d.intensity,
+        sparkle: v.sparkle,
+        sparkSize: v.sparkSize,
+        sparkSpeed: v.sparkSpeed,
+      }}
+      shadow={{
+        renderShadow: (p) => (
+          <BleedShadow project={p} strength={v.strength} offset={v.offset} blur={v.blur} />
+        ),
+      }}
+      border={(p) => (
+        <LitEdge project={p} width={v.edgeWidth} opacity={v.edgeOpacity} darkness={v.edgeDarkness} />
+      )}
+    />
+  );
+}
+
 export const canvasEntries: CanvasEntry[] = [
   {
     id: 'current',
     title: 'ProjectCarousel — current',
-    note: 'The version we build on: Plate + light face, the Lit edge border, and the Bleed shadow. Shadow, edge, then glitter. Dials has the image crop and scale.',
-    mount: () => <FramingDial />,
+    note: 'The version we build on: Plate + light face, the Lit edge border, and the Bleed shadow. Shadow, edge, then glitter. Dials has one knob: the foil intensity.',
     frames: [
       {
         label: 'Plate + light · Lit edge · Bleed',
@@ -72,26 +97,7 @@ export const canvasEntries: CanvasEntry[] = [
           ctl('sparkSize', 'Glitter size', 0.5, 3, 0.1, PLATE_LOOK.sparkSize),
           ctl('sparkSpeed', 'Glitter speed', 0, 3, 0.1, PLATE_LOOK.sparkSpeed),
         ],
-        render: (v) => (
-          <BalatroCarousel
-            projects={visible}
-            edition="plate"
-            overrides={{ sparkle: v.sparkle, sparkSize: v.sparkSize, sparkSpeed: v.sparkSpeed }}
-            shadow={{
-              renderShadow: (p) => (
-                <BleedShadow project={p} strength={v.strength} offset={v.offset} blur={v.blur} />
-              ),
-            }}
-            border={(p) => (
-              <LitEdge
-                project={p}
-                width={v.edgeWidth}
-                opacity={v.edgeOpacity}
-                darkness={v.edgeDarkness}
-              />
-            )}
-          />
-        ),
+        render: (v) => <CurrentCard v={v} />,
       },
     ],
   },
