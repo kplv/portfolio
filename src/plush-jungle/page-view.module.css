@@ -1,0 +1,41 @@
+/* A fixed, self-scrolling page: the app shell locks the document's own
+   scroll, so this brings its own. Transparent, so the site's shader shows. */
+.page {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow-y: auto;
+  color: var(--text-primary-color);
+  font-family: var(--font-favorit), system-ui, sans-serif;
+}
+
+/* centred, at the width a project page gives its pictures */
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 100px;
+  width: 100%;
+  max-width: min(55vw, 1024px);
+  margin: 0 auto;
+  padding: 120px 0 160px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 64px;
+}
+
+@media screen and (max-width: 1280px) {
+  .content {
+    max-width: min(65vw, 1024px);
+  }
+}
+
+@media screen and (max-width: 900px) {
+  .content {
+    max-width: none;
+    padding: 104px 24px 120px;
+    gap: 64px;
+  }
+}

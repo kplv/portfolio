@@ -1,0 +1,51 @@
+'use client';
+
+import { useState, type CSSProperties } from 'react';
+import type { CanvasFrame as Frame } from './registry';
+import { Stepper } from './stepper';
+import styles from './canvas-shared.module.css';
+
+/** One bordered frame, then its name and its few key settings underneath, the
+ *  way a project page sets a picture and its label. `fluid` lets the frame
+ *  fill its column at its aspect ratio; on the canvas view it is exactly its size. */
+export function CanvasFrameView({ frame, fluid = false }: { frame: Frame; fluid?: boolean }) {
+  const [values, setValues] = useState<Record<string, number>>(() =>
+    Object.fromEntries((frame.controls ?? []).map((c) => [c.key, c.value])),
+  );
+  const narrow = frame.width < 400;
+  const size: CSSProperties = fluid
+    ? {
+        width: '100%',
+        maxWidth: narrow ? frame.width : undefined,
+        aspectRatio: `${frame.width} / ${frame.height}`,
+      }
+    : { width: frame.width, height: frame.height };
+  return (
+    <figure className={styles.figure}>
+      <div className={styles.frame} style={size}>
+        {frame.render(values)}
+      </div>
+      <figcaption data-pan>
+        {frame.label}{' '}
+        <span className={styles.dim}>
+          {frame.width}×{frame.height}
+        </span>
+      </figcaption>
+      {frame.controls && (
+        <div className={styles.controls}>
+          {frame.controls.map((c) => (
+            <Stepper
+              key={c.key}
+              label={c.label}
+              value={values[c.key]}
+              min={c.min}
+              max={c.max}
+              step={c.step}
+              onChange={(v) => setValues((s) => ({ ...s, [c.key]: v }))}
+            />
+          ))}
+        </div>
+      )}
+    </figure>
+  );
+}

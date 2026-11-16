@@ -1,0 +1,164 @@
+/* Foil prototypes — three directions for the same Ostrom thumbnail on a
+   carousel card. Throwaway surface: lives under src/prototypes, renders
+   only on /plush-jungle, and is deleted once one direction is promoted. */
+
+.face {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/* the phone peeks up from the bottom of the card, top-anchored */
+.phone {
+  position: absolute;
+  left: 50%;
+  top: 5%;
+  width: 100%;
+  height: auto;
+  transform: translateX(-50%);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* ══ 1. HOLO — pointer-driven optics ═══════════════════════
+   A rainbow gradient slides under the pointer and a glare follows it,
+   blended with the card the way a holographic print catches the light.
+   Nothing moves until you do. */
+.holo {
+  --mx: 50;
+  --my: 30;
+  --on: 0;
+}
+
+.rainbow,
+.glare,
+.grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.rainbow {
+  background: linear-gradient(
+    115deg,
+    transparent 18%,
+    rgba(255, 0, 150, 0.55) 34%,
+    rgba(0, 255, 210, 0.55) 43%,
+    rgba(255, 235, 0, 0.55) 52%,
+    rgba(120, 80, 255, 0.55) 61%,
+    transparent 78%
+  );
+  background-size: 260% 260%;
+  background-position: calc(var(--mx) * 1%) calc(var(--my) * 1%);
+  mix-blend-mode: color-dodge;
+  filter: saturate(1.25) contrast(1.1);
+  opacity: calc(0.28 + var(--on) * 0.55);
+  transition: opacity 0.25s ease-out;
+}
+
+.glare {
+  background: radial-gradient(
+    circle at calc(var(--mx) * 1%) calc(var(--my) * 1%),
+    rgba(255, 255, 255, 0.7) 0%,
+    rgba(255, 255, 255, 0) 55%
+  );
+  mix-blend-mode: overlay;
+  opacity: calc(var(--on) * 0.8);
+  transition: opacity 0.25s ease-out;
+}
+
+.grain {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.09) 0 1px,
+    transparent 1px 3px
+  );
+  mix-blend-mode: soft-light;
+}
+
+/* ══ 3. GLINT — foil stamp, idle motion only ═══════════════
+   No pointer. A band of light sweeps across a ruled, metallic surface
+   every few seconds and a handful of sparkles twinkle out of phase. */
+.sweep {
+  position: absolute;
+  inset: -20% -70%;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 40%,
+    rgba(255, 255, 255, 0.12) 46%,
+    rgba(255, 255, 255, 0.75) 50%,
+    rgba(255, 255, 255, 0.12) 54%,
+    transparent 60%
+  );
+  mix-blend-mode: soft-light;
+  transform: translateX(-55%);
+  animation: glint-sweep 6s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+}
+
+.ruled {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(35deg, rgba(255, 255, 255, 0.1) 0 1px, transparent 1px 4px),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.18), transparent 40%, rgba(0, 0, 0, 0.14));
+  mix-blend-mode: overlay;
+}
+
+.spark {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  opacity: 0;
+  transform: scale(0.4);
+  animation: glint-twinkle 3.4s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes glint-sweep {
+  0% {
+    transform: translateX(-55%);
+  }
+  45%,
+  100% {
+    transform: translateX(55%);
+  }
+}
+
+@keyframes glint-twinkle {
+  0%,
+  55%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4) rotate(0deg);
+  }
+  68% {
+    opacity: 0.95;
+    transform: scale(1) rotate(20deg);
+  }
+  82% {
+    opacity: 0;
+    transform: scale(0.5) rotate(40deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sweep {
+    animation: none;
+    transform: translateX(-8%);
+  }
+  .spark {
+    animation: none;
+    opacity: 0.5;
+    transform: scale(0.7);
+  }
+  .rainbow,
+  .glare {
+    transition: none;
+  }
+}
