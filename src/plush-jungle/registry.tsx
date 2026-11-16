@@ -6,19 +6,13 @@
    Dev only: the route 404s in production. */
 
 import type { ReactNode } from 'react';
-import { ProjectCarousel } from '@/components/project-carousel';
 import { projects } from '@/data/projects';
-import type { Edition } from '@/prototypes/balatro/face-renderer';
-import {
-  BalatroCarousel,
-  EDITION_DEFAULTS,
-  FramingDial,
-  MixedBalatroCarousel,
-  TunedBalatroCarousel,
-  WIDE_FOIL,
-} from '@/prototypes/balatro';
+import { BLEED, BleedShadow, EDGE, LitEdge, PLATE_LOOK } from '@/components/foil-card';
+import { BalatroCarousel, FramingDial } from '@/prototypes/balatro';
 
 export interface CanvasControl {
+  /** `switch` is an on/off (value 0 or 1); the default is a stepper */
+  kind?: 'switch';
   key: string;
   label: string;
   min: number;
@@ -47,79 +41,57 @@ export interface CanvasEntry {
 
 const visible = projects.filter((p) => !p.hidden);
 
-/* a control whose starting value is the edition's own default, so the
-   slider, the frame and the Tune dial all start from the same look */
-type Look = (typeof EDITION_DEFAULTS)['foil'];
-
-const control =
-  (which: Edition, start: Partial<Look> = {}) =>
-  (key: keyof Look, label: string, min: number, max: number, step: number): CanvasControl => ({
-    key,
-    label,
-    min,
-    max,
-    step,
-    value: { ...EDITION_DEFAULTS[which], ...start }[key],
-  });
-
-const edition = (
+const ctl = (
+  key: string,
   label: string,
-  which: Edition,
-  pick: (c: ReturnType<typeof control>) => CanvasControl[],
-  /** starting values that differ from the edition's own defaults; keys without a slider are held here */
-  start: Partial<Look> = {},
-): CanvasFrame => ({
-  label,
-  width: 560,
-  height: 440,
-  controls: pick(control(which, start)),
-  render: (v) => <BalatroCarousel projects={visible} edition={which} overrides={{ ...start, ...v }} />,
-});
+  min: number,
+  max: number,
+  step: number,
+  value: number,
+): CanvasControl => ({ key, label, min, max, step, value });
 
 export const canvasEntries: CanvasEntry[] = [
   {
-    id: 'balatro-editions',
-    title: 'ProjectCarousel — Balatro editions',
-    note: 'Plate + light: a foil plate at rest, holographic light only where the pointer is. Settings under the frame; Dials has the image crop and scale.',
+    id: 'current',
+    title: 'ProjectCarousel — current',
+    note: 'The version we build on: Plate + light face, the Lit edge border, and the Bleed shadow. Shadow, edge, then glitter. Dials has the image crop and scale.',
     mount: () => <FramingDial />,
     frames: [
       {
-        label: 'Control — solid accent',
+        label: 'Plate + light · Lit edge · Bleed',
         width: 560,
         height: 440,
-        render: () => <ProjectCarousel projects={visible} tunable />,
-      },
-      {
-        label: 'Mixed — a different look on every card, dealt at random',
-        width: 560,
-        height: 440,
-        render: () => <MixedBalatroCarousel projects={visible} />,
-      },
-      edition('Plate + light — foil at rest, holo only under the pointer', 'plate', (c) => [
-        c('intensity', 'Intensity', 0, 1.5, 0.05),
-        c('cell', 'Cell size (px)', 1, 10, 1),
-        c('lean', 'Pointer pull', 0, 2, 0.05),
-        c('scale', 'Ring density', 0.1, 2, 0.01),
-        c('reach', 'Light reach', 0.2, 2, 0.05),
-      ]),
-      edition(
-        'Foil — wide bands, hue-shifted',
-        'foil',
-        (c) => [
-          c('intensity', 'Intensity', 0, 1.5, 0.05),
-          c('cell', 'Cell size (px)', 1, 10, 1),
-          c('speed', 'Drift speed', 0, 3, 0.05),
-          c('scale', 'Band density', 0.1, 3, 0.01),
-          c('angle', 'Band angle (°)', -90, 90, 5),
-          c('hue', 'Hue shift (°)', -180, 180, 10),
+        controls: [
+          ctl('strength', 'Shadow strength', 0, 1, 0.05, BLEED.strength),
+          ctl('offset', 'Shadow offset (px)', 0, 80, 2, BLEED.offset),
+          ctl('blur', 'Shadow blur (px)', 6, 80, 2, BLEED.blur),
+          ctl('edgeWidth', 'Edge width (px)', 1, 6, 0.5, EDGE.width),
+          ctl('edgeOpacity', 'Edge opacity', 0, 1, 0.05, EDGE.opacity),
+          ctl('edgeDarkness', 'Edge darkness', 0, 1, 0.05, EDGE.darkness),
+          ctl('sparkle', 'Glitter density', 0, 3, 0.1, PLATE_LOOK.sparkle),
+          ctl('sparkSize', 'Glitter size', 0.5, 3, 0.1, PLATE_LOOK.sparkSize),
+          ctl('sparkSpeed', 'Glitter speed', 0, 3, 0.1, PLATE_LOOK.sparkSpeed),
         ],
-        WIDE_FOIL,
-      ),
-      {
-        label: 'Tune — every look knob is a dial',
-        width: 560,
-        height: 440,
-        render: () => <TunedBalatroCarousel projects={visible} />,
+        render: (v) => (
+          <BalatroCarousel
+            projects={visible}
+            edition="plate"
+            overrides={{ sparkle: v.sparkle, sparkSize: v.sparkSize, sparkSpeed: v.sparkSpeed }}
+            shadow={{
+              renderShadow: (p) => (
+                <BleedShadow project={p} strength={v.strength} offset={v.offset} blur={v.blur} />
+              ),
+            }}
+            border={(p) => (
+              <LitEdge
+                project={p}
+                width={v.edgeWidth}
+                opacity={v.edgeOpacity}
+                darkness={v.edgeDarkness}
+              />
+            )}
+          />
+        ),
       },
     ],
   },

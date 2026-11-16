@@ -7,5 +7,7 @@ import 'dialkit/styles.css';
  *  (see src/app/plush-jungle/layout.tsx), never in the app shell — the dials
  *  still resolve to their defaults everywhere else. */
 export function DialKitRoot() {
-  return <DialRoot />;
+  /* collapsed to small icons, bottom right: open only the panel you are using,
+     and the toolbar up top stays clickable */
+  return <DialRoot defaultOpen={false} position="bottom-right" />;
 }

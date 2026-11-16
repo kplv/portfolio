@@ -49,6 +49,10 @@ export interface FaceParams {
   scan: number;
   /** plate: how far the holographic light reaches from the pointer */
   reach: number;
+  /** size of a glitter point, 1 as designed */
+  sparkSize: number;
+  /** how fast the glitter drifts and flickers, 1 as designed */
+  sparkSpeed: number;
 }
 
 const VERT = `
@@ -80,6 +84,8 @@ uniform float uBody;
 uniform float uHue;
 uniform float uScan;
 uniform float uReach;
+uniform float uSparkSize;
+uniform float uSparkSpeed;
 uniform vec3 uA;
 uniform vec3 uB;
 varying vec2 vUv;
@@ -182,10 +188,20 @@ void main() {
     sparkMask = max(ff, hf * reach);
   }
 
-  /* chunky sparkles, on the bright parts only; uSparkle is their density */
-  vec2 sc = floor(suv * uRes / (uPx * 2.0));
-  float sp = hash(sc + floor(uTime * 2.5) * 7.31);
-  col += step(1.0 - 0.0035 * uSparkle, sp) * sparkMask * 0.7 * k;
+  /* ── sparkles: glitter dust ────────────────────────────────
+     Lots of tiny soft points drifting across the card, each flickering
+     on its own, only where the edition is bright. uSparkle is how many,
+     uSparkSize how big, uSparkSpeed how fast they drift and flicker. */
+  vec2 fp = gl_FragCoord.xy;
+  float ts = uTime * uSparkSpeed;
+  float gate = 0.35 + 0.65 * sparkMask;
+  vec2 gp = (fp + vec2(ts * 9.0, ts * 3.5)) / (uPx * uSparkSize);
+  vec2 gc = floor(gp);
+  float h = hash(gc);
+  float on = step(1.0 - 0.012 * uSparkle, h);
+  float dotv = smoothstep(0.5, 0.1, length(fract(gp) - 0.5));
+  float flick = 0.5 + 0.5 * sin(ts * 5.0 + hash(gc + 4.0) * 40.0);
+  col += hsv(fract(h * 53.0), 0.4, 1.0) * dotv * flick * on * gate * 0.9 * k;
 
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
@@ -231,7 +247,7 @@ function ensureGl(): Gl | null {
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const names = [
-    'uTex', 'uRes', 'uMouse', 'uTime', 'uPx', 'uHover', 'uEdition', 'uIntensity', 'uLean', 'uPhoneW', 'uPhoneX', 'uPhoneY', 'uScale', 'uAngle', 'uSparkle', 'uBody', 'uHue', 'uScan', 'uReach', 'uA', 'uB',
+    'uTex', 'uRes', 'uMouse', 'uTime', 'uPx', 'uHover', 'uEdition', 'uIntensity', 'uLean', 'uPhoneW', 'uPhoneX', 'uPhoneY', 'uScale', 'uAngle', 'uSparkle', 'uBody', 'uHue', 'uScan', 'uReach', 'uSparkSize', 'uSparkSpeed', 'uA', 'uB',
   ];
   const u: Gl['u'] = {};
   for (const n of names) u[n] = gl.getUniformLocation(prog, n);
@@ -350,6 +366,8 @@ function draw(f: FaceState) {
   gl.uniform1f(u.uHue, (p.hue * Math.PI) / 180);
   gl.uniform1f(u.uScan, p.scan);
   gl.uniform1f(u.uReach, p.reach);
+  gl.uniform1f(u.uSparkSize, p.sparkSize);
+  gl.uniform1f(u.uSparkSpeed, p.sparkSpeed);
   gl.uniform3fv(u.uA, p.colors[0]);
   gl.uniform3fv(u.uB, p.colors[1]);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

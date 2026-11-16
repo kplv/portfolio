@@ -108,7 +108,9 @@
    a card at the edge would tilt toward the middle of the stage
    rather than toward the finger on it. Each card is its own
    object being touched and wants its own vanishing point. */
+/* positioned, so a shadow drawn behind the card follows the drift */
 .float {
+  position: relative;
   width: 100%;
   height: 100%;
   perspective: 760px;

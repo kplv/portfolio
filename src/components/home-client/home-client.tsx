@@ -7,6 +7,7 @@ import { AboutSectionContent } from '@/components/about-client/about-client';
 import { IntroText } from '@/components/intro-text';
 import { NavigationHeader } from '@/components/navigation-header';
 import { ProjectDetail } from '@/components/project-detail';
+import { foilCardSlots } from '@/components/foil-card';
 import { ProjectCarousel } from '@/components/project-carousel';
 import { ArenaIcon } from '@/components/icons/arena-icon';
 import { LinkedInIcon } from '@/components/icons/linkedin-icon';
@@ -156,6 +157,7 @@ export function HomeClient({ projects, className }: HomeClientProps) {
                   animate={shouldReduceMotion ? reducedState : 'show'}
                   exit={shouldReduceMotion ? reducedState : 'exit'}
                   projects={carouselProjects}
+                  {...foilCardSlots}
                   persistKey="home"
                   onProjectClick={handleOpenProject}
                 />

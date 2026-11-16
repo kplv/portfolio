@@ -1,0 +1,7 @@
+/* The card face is a canvas that fills the card. */
+.face {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+}

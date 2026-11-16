@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { stopsOf } from '@/lib/css-color-stops';
 import { registerFace, type Edition, type FaceHandle, type FaceParams } from './face-renderer';
-import styles from '../foil/foil.module.css';
+import styles from './foil-card.module.css';
 
 export type EditionParams = Omit<FaceParams, 'src' | 'colors'>;
 
-/** One card face drawn by the shared renderer. */
-export function BalatroFace({
+/** One card face (accent ground, the phone, an edition shader over it) drawn by the shared renderer. */
+export function FaceCanvas({
   accent,
   src,
   params,

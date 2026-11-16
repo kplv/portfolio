@@ -20,7 +20,7 @@ const carouselDialConfig = {
   depth: [100, 0, 150],
   corner: [24, 0, 40],
   /** Seconds per full turn; 0 is off. */
-  spin: [30, 0, 60],
+  spin: [0, 0, 60],
   /** px between the bottom of the front card and the title, at any ring scale. */
   titleGap: [24, -40, 60],
 } satisfies DialConfig;
@@ -33,7 +33,7 @@ const carouselDefaults = {
   spread: 138,
   depth: 100,
   corner: 24,
-  spin: 30,
+  spin: 0,
   titleGap: 24,
 };
 type CarouselDial = typeof carouselDefaults;
@@ -49,6 +49,10 @@ export interface ProjectCarouselProps extends Omit<HTMLMotionProps<'div'>, 'chil
   persistKey?: string;
   /** Custom card face (e.g. a prototype). Wins over `variant`. */
   renderFace?: (project: Project) => ReactNode;
+  /** A shadow behind each card; turns the built-in neutral shadow off. */
+  renderShadow?: (project: Project) => ReactNode;
+  /** A shadow on the floor under the whole ring, told which card is in front. */
+  renderFloor?: (projects: Project[], activeIndex: number) => ReactNode;
   /** Overrides the dial's spin (seconds per turn) — for fixed board states. */
   spin?: number;
   /** Register the DialKit panels for this instance. Off by default: the
@@ -82,6 +86,8 @@ const ProjectCarouselView = forwardRef<HTMLDivElement, ViewProps>(
       projects,
       variant = 'solid',
       renderFace,
+      renderShadow,
+      renderFloor,
       persistKey,
       spin,
       onActiveChange,
@@ -130,6 +136,11 @@ const ProjectCarouselView = forwardRef<HTMLDivElement, ViewProps>(
         }}
       >
         <div className={styles.stage}>
+          {renderFloor && (
+            <div className={styles.floor} aria-hidden="true">
+              {renderFloor(projects, activeIndex)}
+            </div>
+          )}
           <Carousel
             items={projects}
             getKey={(p) => p.id}
@@ -145,6 +156,7 @@ const ProjectCarouselView = forwardRef<HTMLDivElement, ViewProps>(
             }
             opensOn={opensOn}
             bare={variant === 'liquid'}
+            renderShadow={renderShadow ? (p) => renderShadow(p) : undefined}
             onActiveChange={handleActive}
             onSelect={handleSelect}
             float={dial.float}

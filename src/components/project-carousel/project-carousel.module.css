@@ -33,6 +33,13 @@
   inset: 0;
 }
 
+/* the floor sits behind the ring and never takes a pointer */
+.floor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 .title {
   position: relative;
   z-index: 1;

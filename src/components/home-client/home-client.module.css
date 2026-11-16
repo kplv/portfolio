@@ -22,7 +22,10 @@
   --home-height: calc(100svh - 56px - 64px);
 
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  /* The text keeps its size and its place on the left: its column stops at
+     700px (it was ~780), and the cards take the rest, so they start a little
+     sooner. Below ~1500px the text is held to 46%, as before. */
+  grid-template-columns: minmax(0, min(700px, 46%)) minmax(0, 1fr);
   align-items: stretch;
   gap: 32px;
   width: 100%;

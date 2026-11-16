@@ -3,6 +3,7 @@
 import { useState, type CSSProperties } from 'react';
 import type { CanvasFrame as Frame } from './registry';
 import { Stepper } from './stepper';
+import { Switch } from './switch';
 import styles from './canvas-shared.module.css';
 
 /** One bordered frame, then its name and its few key settings underneath, the
@@ -33,7 +34,15 @@ export function CanvasFrameView({ frame, fluid = false }: { frame: Frame; fluid?
       </figcaption>
       {frame.controls && (
         <div className={styles.controls}>
-          {frame.controls.map((c) => (
+          {frame.controls.map((c) =>
+            c.kind === 'switch' ? (
+              <Switch
+                key={c.key}
+                label={c.label}
+                checked={values[c.key] === 1}
+                onChange={(on) => setValues((s) => ({ ...s, [c.key]: on ? 1 : 0 }))}
+              />
+            ) : (
             <Stepper
               key={c.key}
               label={c.label}
@@ -43,7 +52,8 @@ export function CanvasFrameView({ frame, fluid = false }: { frame: Frame; fluid?
               step={c.step}
               onChange={(v) => setValues((s) => ({ ...s, [c.key]: v }))}
             />
-          ))}
+            ),
+          )}
         </div>
       )}
     </figure>

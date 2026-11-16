@@ -298,6 +298,8 @@ export interface CarouselProps<T> {
   maxScale?: number;
   /** No clip, no shadow, no press sheen: the card face draws its own edge. */
   bare?: boolean;
+  /** A shadow of your own, drawn behind each card (it rides the ring and the drift). When set, the card's built-in shadow is off. */
+  renderShadow?: (item: T, index: number) => ReactNode;
   /** Screen-reader instructions for the ring. */
   hint?: string;
   className?: string;
@@ -320,6 +322,7 @@ export function Carousel<T>({
   spin = 0,
   maxScale = 2,
   bare = false,
+  renderShadow,
   hint = 'Left and right arrow keys turn the ring. Enter opens the front project.',
   className,
 }: CarouselProps<T>) {
@@ -630,9 +633,11 @@ export function Carousel<T>({
                   ['--sway' as string]: `${((clamp(float, 0, 100) / 100) * 1.4).toFixed(2)}deg`,
                 }}
               >
+                {renderShadow?.(item, i)}
                 <Card
                   corner={r}
                   sink={sink}
+                  noShadow={!!renderShadow}
                   /* a card under a finger that is turning the
                      ring is not being pressed, it is being
                      carried — and two gestures fighting for one
@@ -666,12 +671,14 @@ function Card({
   sink,
   off,
   bare,
+  noShadow,
 }: {
   children: ReactNode;
   corner: number;
   sink: number;
   off: boolean;
   bare: boolean;
+  noShadow: boolean;
 }) {
   const skin = useRef<HTMLDivElement | null>(null);
   const sheen = useRef<HTMLSpanElement | null>(null);
@@ -805,7 +812,8 @@ function Card({
            physics, and on several cards it read as the ring
            flickering. The dent and the rim say the card went
            back; the shadow only has to say it is off the ground. */
-        boxShadow: bare ? 'none' : '0 12px 28px -10px rgba(var(--shadow-rgb), 0.28)',
+        boxShadow:
+          bare || noShadow ? 'none' : '0 12px 28px -10px rgba(var(--shadow-rgb), 0.28)',
       }}
     >
       {children}
