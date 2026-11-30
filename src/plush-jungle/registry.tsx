@@ -6,11 +6,11 @@
    Dev only: the route 404s in production. */
 
 import type { ReactNode } from 'react';
-import { projects } from '@/data/projects';
-import { BLEED, BleedShadow, EDGE, LitEdge, PLATE_LOOK } from '@/components/foil-card';
-import { useDialKit } from 'dialkit';
-import { BalatroCarousel } from '@/prototypes/balatro';
-import { CornerBox, MediaSample, type CornerMode } from '@/prototypes/corners';
+import { getAccentSolid, projects } from '@/data/projects';
+import { useResolvedProjectAccent } from '@/hooks/use-resolved-project-accent';
+import { ProjectMediaBlock } from '@/components/project/media-block';
+import { NextProjects } from '@/components/project/next-projects';
+import { SAMPLE_ITEMS, SpringGallery } from '@/prototypes/gallery';
 
 export interface CanvasControl {
   /** `switch` is an on/off (value 0 or 1); the default is a stepper */
@@ -27,6 +27,8 @@ export interface CanvasFrame {
   label: string;
   width: number;
   height: number;
+  /** No border or glass around the frame, for a component that should sit on the page as it will. */
+  bare?: boolean;
   /** The few settings that matter most for this state, as sliders under the frame. */
   controls?: CanvasControl[];
   render: (values: Record<string, number>) => ReactNode;
@@ -41,8 +43,6 @@ export interface CanvasEntry {
   frames: CanvasFrame[];
 }
 
-const visible = projects.filter((p) => !p.hidden);
-
 const ctl = (
   key: string,
   label: string,
@@ -52,96 +52,95 @@ const ctl = (
   value: number,
 ): CanvasControl => ({ key, label, min, max, step, value });
 
-/** The current card, with its one DialKit dial: how strong the foil is. */
-function CurrentCard({ v }: { v: Record<string, number> }) {
-  const d = useDialKit('Card', { intensity: [PLATE_LOOK.intensity, 0, 1.5, 0.05] });
+const trade = projects.find((p) => p.slug === 'trade-republic')!;
+
+/** The real project media block, with the Trade Republic accent. */
+function MediaBlockDemo({ count }: { count: number }) {
+  const accent = useResolvedProjectAccent(trade);
   return (
-    <BalatroCarousel
-      projects={visible}
-      edition="plate"
-      overrides={{
-        intensity: d.intensity,
-        sparkle: v.sparkle,
-        sparkSize: v.sparkSize,
-        sparkSpeed: v.sparkSpeed,
-      }}
-      shadow={{
-        renderShadow: (p) => (
-          <BleedShadow project={p} strength={v.strength} offset={v.offset} blur={v.blur} />
-        ),
-      }}
-      border={(p) => (
-        <LitEdge project={p} width={v.edgeWidth} opacity={v.edgeOpacity} darkness={v.edgeDarkness} />
-      )}
+    <ProjectMediaBlock
+      media={SAMPLE_ITEMS.slice(0, count)}
+      accent={accent}
+      accentSolid={getAccentSolid(accent)}
     />
   );
 }
 
-/** The project media block with one kind of corner, and its settings. */
-const corner = (label: string, mode: CornerMode, controls: CanvasControl[]): CanvasFrame => ({
+/** The real media block at one width. */
+const mediaFrame = (label: string, width: number, height: number, count: number): CanvasFrame => ({
   label,
-  width: 560,
-  height: 420,
+  width,
+  height,
+  bare: true,
+  render: () => <MediaBlockDemo count={count} />,
+});
+
+/** The end of a case, for one project: the other projects as the home cards. */
+const endFrame = (label: string, slug: string, width: number, height: number): CanvasFrame => ({
+  label,
+  width,
+  height,
+  bare: true,
+  render: () => <NextProjects project={projects.find((p) => p.slug === slug)!} onProjectClick={() => {}} />,
+});
+
+/** The spring gallery, at one width, with its dials. Phone width gets a
+ *  smaller gap so the next picture still peeks in. */
+const springFrame = (label: string, width: number, height: number, gap: number): CanvasFrame => ({
+  label,
+  width,
+  height,
+  bare: true,
   controls: [
-    ...controls,
-    { kind: 'switch', key: 'overlay', label: 'Show round corner', min: 0, max: 1, step: 1, value: 0 },
+    ctl('height', 'Picture height (% of width)', 60, 85, 1, 75),
+    ctl('gap', 'Gap (px)', 0, 64, 2, gap),
+    ctl('dim', 'Side pictures sit back', 0, 1, 0.05, 0.6),
+    ctl('bounce', 'Spring bounce', 0, 0.5, 0.05, 0.15),
+    ctl('zone', 'Click edge (%)', 5, 40, 1, 25),
+    ctl('radius', 'Corner radius (px)', 0, 32, 1, 2),
   ],
   render: (v) => (
-    <div style={{ position: 'absolute', inset: 24 }}>
-      <CornerBox
-        mode={mode}
-        radius={v.radius}
-        curve={v.curve ?? 2}
-        smoothing={v.smoothing ?? 0}
-        overlay={v.overlay === 1}
-      >
-        <MediaSample />
-      </CornerBox>
-    </div>
+    <SpringGallery
+      width={80}
+      height={v.height}
+      gap={v.gap}
+      dim={v.dim}
+      bounce={v.bounce}
+      zone={v.zone}
+      radius={v.radius}
+    />
   ),
 });
 
 export const canvasEntries: CanvasEntry[] = [
   {
-    id: 'current',
-    title: 'ProjectCarousel — current',
-    note: 'The version we build on: Plate + light face, the Lit edge border, and the Bleed shadow. Shadow, edge, then glitter. Dials has one knob: the foil intensity.',
+    id: 'media-block',
+    title: 'Project media — gallery',
+    note: 'The real project media block, now a sideways gallery (the tuned A · Snap): swipe sideways on a trackpad or finger, click the left or right edge on a desktop, or use the arrows under it. Four images and two videos. Only pictures near the one in view load, and a video plays only while it is in view. Pictures have a 2px corner.',
     frames: [
-      {
-        label: 'Plate + light · Lit edge · Bleed',
-        width: 560,
-        height: 440,
-        controls: [
-          ctl('strength', 'Shadow strength', 0, 1, 0.05, BLEED.strength),
-          ctl('offset', 'Shadow offset (px)', 0, 80, 2, BLEED.offset),
-          ctl('blur', 'Shadow blur (px)', 6, 80, 2, BLEED.blur),
-          ctl('edgeWidth', 'Edge width (px)', 1, 6, 0.5, EDGE.width),
-          ctl('edgeOpacity', 'Edge opacity', 0, 1, 0.05, EDGE.opacity),
-          ctl('edgeDarkness', 'Edge darkness', 0, 1, 0.05, EDGE.darkness),
-          ctl('sparkle', 'Glitter density', 0, 3, 0.1, PLATE_LOOK.sparkle),
-          ctl('sparkSize', 'Glitter size', 0.5, 3, 0.1, PLATE_LOOK.sparkSize),
-          ctl('sparkSpeed', 'Glitter speed', 0, 3, 0.1, PLATE_LOOK.sparkSpeed),
-        ],
-        render: (v) => <CurrentCard v={v} />,
-      },
+      mediaFrame('Gallery — four images and two videos', 960, 900, 6),
+      mediaFrame('Gallery — phone width', 390, 760, 6),
+      mediaFrame('Gallery — two pictures, the shortest', 960, 900, 2),
+      mediaFrame('A single picture, no gallery', 960, 760, 1),
     ],
   },
   {
-    id: 'media-corners',
-    title: 'Project media — corner shape',
-    note: 'The media block is now 24px. iOS does not round with a circle: its corner leaves the edge earlier and eases in. Three ways to get that. Switch on "Show round corner" to see the difference as a red outline.',
+    id: 'next-projects',
+    title: 'Project end — the other projects',
+    note: 'The end of a case: the same floating cards as the home page (the foil face, the drift, the press, the name under them), made of the projects that are not this one. It is the home carousel itself, so swiping or clicking works the same. Clicking a card does nothing here.',
     frames: [
-      corner('A · Round — border-radius, a circular arc (today)', 'round', [
-        ctl('radius', 'Radius (px)', 0, 60, 1, 24),
-      ]),
-      corner('B · CSS squircle — corner-shape: superellipse(k), Chromium only', 'css', [
-        ctl('radius', 'Radius (px)', 0, 60, 1, 24),
-        ctl('curve', 'Curve (1 round, 2.3 about iOS)', 1, 4, 0.05, 2.3),
-      ]),
-      corner('C · Smoothed path — Figma / iOS corner smoothing, every browser', 'path', [
-        ctl('radius', 'Radius (px)', 0, 60, 1, 24),
-        ctl('smoothing', 'Smoothing (0.6 is iOS)', 0, 1, 0.05, 0.6),
-      ]),
+      endFrame('Ostrom ends with Trade Republic and Sber Devices', 'ostrom', 960, 560),
+      endFrame('Trade Republic ends with Sber Devices and Ostrom', 'trade-republic', 960, 560),
+      endFrame('Phone width', 'ostrom', 390, 460),
+    ],
+  },
+  {
+    id: 'gallery',
+    title: 'Project gallery — spring, kept for comparison',
+    note: 'C · Spring, our own physics, one picture per swipe. Kept next to the real gallery until it is decided whether it stays.',
+    frames: [
+      springFrame('C · Spring — our own physics, one picture per swipe, rubber at the ends', 960, 940, 44),
+      springFrame('C · Spring — phone width, swipe with a finger', 390, 760, 16),
     ],
   },
 ];

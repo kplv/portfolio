@@ -159,6 +159,27 @@ export function getProjectByPathname(
   return projectList.find((p) => p.slug === segment) ?? null;
 }
 
+/** The projects to point at from the end of `project`'s page: the next
+ *  `count` visible ones in carousel order, wrapping round, never the project
+ *  itself and never a hidden one. Opening a hidden project starts from the
+ *  first visible one. */
+export function getRelatedProjects(
+  project: Project,
+  count: number,
+  list: readonly Project[] = projects,
+): Project[] {
+  const visible = list.filter((p) => !p.hidden && p.id !== project.id);
+  if (visible.length === 0) return [];
+  const all = list.filter((p) => !p.hidden || p.id === project.id);
+  const at = all.findIndex((p) => p.id === project.id);
+  // visible projects in order, starting just after this one
+  const ordered = all
+    .slice(at + 1)
+    .concat(all.slice(0, Math.max(at, 0)))
+    .filter((p) => !p.hidden && p.id !== project.id);
+  return (at < 0 ? visible : ordered).slice(0, count);
+}
+
 export const projects: Project[] = [
   {
     id: '1',
@@ -658,6 +679,8 @@ export const projects: Project[] = [
     id: '4',
     slug: 'playground',
     name: 'More…',
+    /* off the carousel for now; the /playground page still works */
+    hidden: true,
     hideSeparator: true,
     description:
       'A mix of product design, code, and experiments from the last several years',

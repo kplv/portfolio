@@ -277,6 +277,11 @@ export interface CarouselProps<T> {
   getLabel?: (item: T, index: number) => string;
   /** Index of the card at the front on first paint. */
   opensOn?: number;
+  /** How many places the ring has, at least the number of cards. With fewer
+   *  cards than places (two cards on a ring of three) some places stay empty,
+   *  so the ring is no longer endless: it stops at the first and last card,
+   *  the way a row would, and gives a little past the ends. */
+  slots?: number;
   /** Fires when a different card reaches the front (not on mount). */
   onActiveChange?: (index: number) => void;
   /** Click on the front card, or Enter with the ring focused. */
@@ -311,6 +316,7 @@ export function Carousel<T>({
   renderCard,
   getLabel,
   opensOn = 0,
+  slots: places,
   onActiveChange,
   onSelect,
   orbit = ORBIT,
@@ -328,11 +334,14 @@ export function Carousel<T>({
 }: CarouselProps<T>) {
   const still = useStillness();
   const n = Math.max(1, items.length);
+  const ring = Math.max(n, places ?? n);
+  /* empty places on the ring: it is bounded, not endless */
+  const bounded = ring > n;
   /* px of drag per card-step. A step moves the front card about
      orbit * 2π / n px sideways, so that is the distance the finger
      must cover for the card to stay under it — 140 was right for five
      cards and made three run at twice the finger. */
-  const pull = Math.max(PULL, (orbit * Math.PI * 2) / n);
+  const pull = Math.max(PULL, (orbit * Math.PI * 2) / ring);
 
   const fitRef = useRef<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(1);
@@ -371,10 +380,12 @@ export function Carousel<T>({
   }, [onActiveChange]);
 
   const paint = useCallback(() => {
-    const now = wrap(Math.round(turn.current), n);
+    const now = bounded
+      ? clamp(Math.round(turn.current), 0, n - 1)
+      : wrap(Math.round(turn.current), n);
     slots.current.forEach((el, i) => {
       if (!el) return;
-      write(el, spotOf(i, turn.current, n, orbit, depth), ANGLE[i % ANGLE.length]);
+      write(el, spotOf(i, turn.current, ring, orbit, depth), ANGLE[i % ANGLE.length]);
       /* the focus ring rides on the front card, so it is marked here */
       const v = i === now ? 'true' : 'false';
       if (el.dataset.front !== v) el.dataset.front = v;
@@ -385,7 +396,7 @@ export function Carousel<T>({
       front.current = now;
       onActiveRef.current?.(now);
     }
-  }, [n, orbit, depth]);
+  }, [n, ring, bounded, orbit, depth]);
 
   /* placed on mount, and again whenever a knob changes the
      arithmetic under it */
@@ -404,7 +415,12 @@ export function Carousel<T>({
       const width = el.clientWidth;
       const height = el.clientHeight;
       if (!width || !height) return;
-      const s = Math.min(width / STAGE_W, height / STAGE_H, maxScale);
+      /* --stage-crop (stage units, set in CSS): empty frame either side of
+         the outer cards that the box leaves out, so the ring itself, not the
+         air round it, spans the box. Read here so a media query can set it. */
+      const crop =
+        parseFloat(getComputedStyle(el).getPropertyValue('--stage-crop')) || 0;
+      const s = Math.min(width / (STAGE_W - 2 * crop), height / STAGE_H, maxScale);
       scaleRef.current = s;
       setScale(s);
     };
@@ -419,7 +435,7 @@ export function Carousel<T>({
      `raf` — that one belongs to the settle after a swipe. Held
      pauses it. */
   useEffect(() => {
-    if (!spin || still || held) return;
+    if (!spin || still || held || bounded) return;
     let id = 0;
     let prev = 0;
     const step = (t: number) => {
@@ -432,14 +448,15 @@ export function Carousel<T>({
     };
     id = requestAnimationFrame(step);
     return () => cancelAnimationFrame(id);
-  }, [spin, still, held, paint, n]);
+  }, [spin, still, held, bounded, paint, n]);
 
   /* ── the settle ──────────────────────────────────────────
      Quart-out from wherever the ring currently is to a whole
      position. It reads its start from the live value rather
      than from where the drag began, so a second swipe during
      one turns the ring further instead of snapping it back. */
-  const glide = (to: number, base = BASE) => {
+  const glide = (target: number, base = BASE) => {
+    const to = bounded ? clamp(target, 0, n - 1) : target;
     cancelAnimationFrame(raf.current);
     goal.current = to;
     const from = turn.current;
@@ -470,6 +487,10 @@ export function Carousel<T>({
 
   /* the shortest way round to put card `i` at the front */
   const bring = (i: number) => {
+    if (bounded) {
+      glide(i, BASE);
+      return;
+    }
     const at = Math.round(turn.current);
     let d = wrap(i - at, n);
     if (d > n / 2) d -= n;
@@ -528,7 +549,15 @@ export function Carousel<T>({
     /* ── no rubber band, because there is no end ─────────
        A ring has no first or last card, so the drag is a plain
        one-to-one and keeps going as long as you do. */
-    turn.current = g.t0 - dx / pull;
+    const raw = g.t0 - dx / pull;
+    /* with empty places there are ends: a little give past them, no more */
+    turn.current = bounded
+      ? raw < 0
+        ? raw * 0.3
+        : raw > n - 1
+          ? n - 1 + (raw - (n - 1)) * 0.3
+          : raw
+      : raw;
     paint();
   };
 

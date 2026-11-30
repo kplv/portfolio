@@ -1,0 +1,36 @@
+/* The window the pictures slide in. */
+.viewport {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  /* never let a sideways swipe become the browser's back / forward gesture */
+  overscroll-behavior-x: contain;
+}
+
+/* The browser's own horizontal scroller, with snapping. */
+.scroller {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.slide {
+  flex: none;
+  width: 100%;
+  scroll-snap-align: start;
+}
+
+/* Over a clickable edge the cursor is the same one the arrow buttons under
+   the gallery show. Hover devices only. */
+@media (hover: hover) {
+  .viewport[data-side] {
+    cursor: pointer;
+  }
+}

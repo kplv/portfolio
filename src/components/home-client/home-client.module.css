@@ -1,7 +1,11 @@
 .root {
   position: relative;
   z-index: 1;
+  /* svh, not vh: on iOS 100vh is the screen with the browser bars folded
+     away, so a page that fits the visible area still scrolled by the height
+     of the bars. */
   min-height: 100vh;
+  min-height: 100svh;
   /* No isolation: isolate — it can prevent backdrop-filter from sampling the fixed shader sibling */
 }
 
@@ -73,18 +77,28 @@
     --home-height: calc(100svh - 72px - 20px);
   }
 
-  /* the cards nearly touch the screen sides: the box is the viewport width
-     (less 4px a side) instead of the page column */
+  /* the box is the screen less 8px a side, and the ring is fitted to its
+     own width, not the frame's: --stage-crop is how many stage units of
+     empty frame there are either side of the outer cards, so the cards (not
+     the air round them) end 8px from the screen sides. */
   .homeCarousel {
+    --stage-crop: 50;
+
     order: -1;
     min-height: 200px;
-    width: calc(100vw - 8px);
+    width: calc(100vw - 16px);
     max-width: none;
-    margin-left: calc(50% - 50vw + 4px);
+    margin-left: calc(50% - 50vw + 8px);
   }
 
   .homeText {
     flex: none;
     padding-top: 16px;
+  }
+
+  /* the 96px under the links keeps the ring clear of them on desktop,
+     where it sits below; here the ring is above, so the room goes to it */
+  .homeText > nav {
+    padding-bottom: 0;
   }
 }

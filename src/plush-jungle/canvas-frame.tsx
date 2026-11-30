@@ -18,12 +18,13 @@ export function CanvasFrameView({ frame, fluid = false }: { frame: Frame; fluid?
     ? {
         width: '100%',
         maxWidth: narrow ? frame.width : undefined,
-        aspectRatio: `${frame.width} / ${frame.height}`,
+        // a bare frame is as tall as its content, the way it sits on a page
+        ...(frame.bare ? {} : { aspectRatio: `${frame.width} / ${frame.height}` }),
       }
     : { width: frame.width, height: frame.height };
   return (
     <figure className={styles.figure}>
-      <div className={styles.frame} style={size}>
+      <div className={styles.frame} data-bare={frame.bare || undefined} style={size}>
         {frame.render(values)}
       </div>
       <figcaption data-pan>

@@ -30,6 +30,11 @@
   background-color: transparent;
 }
 
+/* pictures in a gallery: a nearly square corner */
+.container[data-gallery='true'] {
+  border-radius: 2px;
+}
+
 .swapLayer {
   position: absolute;
   inset: 0;

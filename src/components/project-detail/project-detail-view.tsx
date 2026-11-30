@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { IntroText } from '@/components/intro-text';
 import { InfoTable } from '@/components/project/info-table';
+import { NextProjects } from '@/components/project/next-projects';
 import { TeamList } from '@/components/project/team-list';
 import { SectionBlockView } from '@/components/project/section-block';
 import { ROUTE_SECTION_REDUCED_MOTION_TARGET } from '@/config/page-motion';
@@ -96,6 +97,17 @@ export function ProjectDetailView({
             ))}
           </motion.div>
         ))}
+
+        <motion.div
+          className={styles.section}
+          variants={sectionVariants}
+          custom={{ enterOrder: sectionCount + 1, exitOrder: 0 }}
+          initial={shouldReduceMotion ? reducedState : 'hidden'}
+          animate={shouldReduceMotion ? reducedState : 'show'}
+          exit={shouldReduceMotion ? reducedState : 'exit'}
+        >
+          <NextProjects project={project} />
+        </motion.div>
       </div>
     </article>
   );

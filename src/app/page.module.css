@@ -15,9 +15,11 @@
 }
 
 /* Content container style */
+/* svh: a page that fits the visible area must not scroll (see HomeClient .root) */
 .content {
   display: flex;
   min-height: 100vh;
+  min-height: 100svh;
   width: 100%;
   flex-direction: column;
   align-items: center; /* Center content horizontally */

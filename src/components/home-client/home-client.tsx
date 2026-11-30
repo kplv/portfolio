@@ -5,7 +5,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { usePathname, useRouter } from 'next/navigation';
 import { AboutSectionContent } from '@/components/about-client/about-client';
 import { IntroText } from '@/components/intro-text';
-import { NavigationHeader } from '@/components/navigation-header';
 import { ProjectDetail } from '@/components/project-detail';
 import { foilCardSlots } from '@/components/foil-card';
 import { ProjectCarousel } from '@/components/project-carousel';
@@ -88,8 +87,6 @@ export function HomeClient({ projects, className }: HomeClientProps) {
 
   return (
     <div className={styles.root}>
-      <NavigationHeader />
-
       <main className={mainClassName}>
         <div className={styles.content}>
           <AnimatePresence {...ROUTE_SHELL_ANIMATE_PRESENCE_PROPS}>

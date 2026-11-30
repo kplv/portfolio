@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Image from 'next/image';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useReducedMotion } from 'motion/react';
 import type { MediaBlock } from '@/data/projects';
+import { MediaGallery, type MediaGalleryHandle } from '@/components/project/media-gallery';
 import { MediaLabel } from '@/components/project/media-label';
 import styles from './media-block.module.css';
 
@@ -72,6 +73,7 @@ function ProjectVideo({
   cover,
   scale,
   playbackRate,
+  active,
 }: {
   src: string;
   poster?: string;
@@ -79,6 +81,8 @@ function ProjectVideo({
   cover?: boolean;
   scale?: number;
   playbackRate?: number;
+  /** In a gallery: play only while this is the picture in view. Left out, it plays once seen. */
+  active?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -95,10 +99,12 @@ function ProjectVideo({
     if (!inView || !video) return;
     video.preload = 'auto';
     video.playbackRate = playbackRate ?? 1;
-    if (loop && !shouldReduceMotion) {
+    if (active === false) {
+      video.pause();
+    } else if (loop && !shouldReduceMotion) {
       video.play().catch(() => { });
     }
-  }, [inView, loop, playbackRate, shouldReduceMotion]);
+  }, [inView, loop, playbackRate, shouldReduceMotion, active]);
 
   return (
     <div ref={containerRef} className={cover ? styles.frameCover : styles.frame}>
@@ -122,6 +128,23 @@ function ProjectVideo({
   );
 }
 
+/** One picture or video, however it is framed. */
+function MediaItem({ item, active }: { item: MediaBlock; active?: boolean }) {
+  return item.type === 'image' ? (
+    <ProjectImage src={item.src} alt={item.alt ?? item.label ?? ''} cover={item.cover} />
+  ) : (
+    <ProjectVideo
+      src={item.src}
+      poster={item.poster}
+      loop={item.loop}
+      cover={item.cover}
+      scale={item.scale}
+      playbackRate={item.playbackRate}
+      active={active}
+    />
+  );
+}
+
 export function ProjectMediaBlock({
   text,
   media,
@@ -132,7 +155,7 @@ export function ProjectMediaBlock({
   const isGallery = items.length > 1;
   const total = items.length;
   const [index, setIndex] = useState(0);
-  const shouldReduceMotion = useReducedMotion();
+  const gallery = useRef<MediaGalleryHandle>(null);
 
   useEffect(() => {
     setIndex(0);
@@ -146,65 +169,34 @@ export function ProjectMediaBlock({
     ? {
         current: index + 1,
         total,
-        onPrev: () => setIndex((i) => (i - 1 + total) % total),
-        onNext: () => setIndex((i) => (i + 1) % total),
+        onPrev: () => gallery.current?.goTo((index - 1 + total) % total),
+        onNext: () => gallery.current?.goTo((index + 1) % total),
       }
     : {};
 
-  const mediaFrame = active ? (
-    <div
-      className={styles.container}
-      data-cover={active.cover || undefined}
-    >
-      {isGallery ? (
-        <AnimatePresence initial={false} mode="sync">
-          <motion.div
-            key={`gallery-${index}`}
-            className={styles.swapLayer}
-            initial={shouldReduceMotion ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{
-              duration: shouldReduceMotion ? 0 : 0.15,
-              ease: 'linear',
-            }}
-          >
-            {active.type === 'image' ? (
-              <ProjectImage
-                src={active.src}
-                alt={active.alt ?? active.label ?? ''}
-                cover={active.cover}
-              />
-            ) : (
-              <ProjectVideo
-                src={active.src}
-                poster={active.poster}
-                loop={active.loop}
-                cover={active.cover}
-                scale={active.scale}
-                playbackRate={active.playbackRate}
-              />
-            )}
-          </motion.div>
-        </AnimatePresence>
-      ) : active.type === 'image' ? (
-        <ProjectImage
-          src={active.src}
-          alt={active.alt ?? active.label ?? ''}
-          cover={active.cover}
-        />
-      ) : (
-        <ProjectVideo
-          src={active.src}
-          poster={active.poster}
-          loop={active.loop}
-          cover={active.cover}
-          scale={active.scale}
-          playbackRate={active.playbackRate}
-        />
-      )}
+  const mediaFrame = !active ? null : isGallery ? (
+    <MediaGallery
+      key={items.map((m) => m.src).join('|')}
+      ref={gallery}
+      count={total}
+      index={index}
+      onIndexChange={setIndex}
+      renderSlide={(i, state) => {
+        const item = items[i];
+        // an image stays once it has been seen; a video is dropped when it falls away
+        const show = item.type === 'image' ? state.seen : state.mount;
+        return (
+          <div className={styles.container} data-cover={item.cover || undefined} data-gallery="true">
+            {show && <MediaItem item={item} active={state.active} />}
+          </div>
+        );
+      }}
+    />
+  ) : (
+    <div className={styles.container} data-cover={active.cover || undefined}>
+      <MediaItem item={active} />
     </div>
-  ) : null;
+  );
 
   return (
     <div

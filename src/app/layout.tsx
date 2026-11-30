@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import "./globals.css";
+import { Agentation } from "agentation";
 import { Providers } from "./providers";
 import { abcFavorit, hagrid } from "./fonts";
 import { GlobalShaderBackground } from "@/components/global-shader-background";
+import { NavigationHeader } from "@/components/navigation-header";
 import { YandexMetrica } from "@/components/yandex-metrica/yandex-metrica";
 
 export const metadata: Metadata = {
@@ -24,8 +26,14 @@ export default function RootLayout({
         </Suspense>
         <Providers>
           <GlobalShaderBackground />
+          {/* Lives here, above template.tsx, so it is not remounted (and its
+              entrance does not replay) when going in and out of a project. */}
+          <NavigationHeader />
           {children}
         </Providers>
+        {process.env.NODE_ENV === "development" && (
+          <Agentation endpoint="http://localhost:4747" />
+        )}
       </body>
     </html>
   );

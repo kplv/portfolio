@@ -2,6 +2,8 @@
 
 Next.js 16 (App Router, Turbopack), React 19, CSS modules, `motion/react`, DialKit for tuning.
 
+Before building or changing UI, read `DESIGN.md`.
+
 ## Plush jungle (`/plush-jungle`) — rule
 
 When you build or change a component, put it in the plush jungle as well, before calling the work done.

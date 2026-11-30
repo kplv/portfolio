@@ -120,6 +120,12 @@
   cursor: auto;
 }
 
+/* a bare frame sits on the page with no box around it */
+.frame[data-bare] {
+  border: 0;
+  background: none;
+}
+
 /* the few settings that matter most, under a frame */
 .controls {
   display: flex;

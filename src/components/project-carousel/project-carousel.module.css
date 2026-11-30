@@ -18,14 +18,18 @@
   position: relative;
   flex: 0 1 auto;
   width: 100%;
-  aspect-ratio: 476 / 340;
+  /* --stage-crop: stage units of empty frame either side of the ring that
+     the box leaves out (see Carousel). 0 = the whole frame. */
+  aspect-ratio: calc(476 - 2 * var(--stage-crop, 0)) / 340;
   min-height: 0;
   /* the frame keeps 24 of its 476 units of air under the front
      card (340 tall, card 292). That air scales with the ring, so
      it is cancelled as a share of the width (a vertical margin %
      resolves against width) and --title-gap is then the real
      space between card and title (DialKit: Carousel → titleGap) */
-  margin-bottom: calc(-24 / 476 * 100% + var(--title-gap, 8px));
+  margin-bottom: calc(
+    -24 / (476 - 2 * var(--stage-crop, 0)) * 100% + var(--title-gap, 8px)
+  );
 }
 
 .face {

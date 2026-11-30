@@ -45,6 +45,8 @@ export interface ProjectCarouselProps extends Omit<HTMLMotionProps<'div'>, 'chil
   projects: Project[];
   /** `solid` is the flat accent card; `liquid` is the WebGL plastic-bag card. */
   variant?: 'solid' | 'liquid';
+  /** Places on the ring, if more than the cards (see Carousel `slots`): two cards on three places show a front and a flank, and stop at the ends. */
+  slots?: number;
   /** Remember the front card under this key, so coming back from a project lands on it. */
   persistKey?: string;
   /** Custom card face (e.g. a prototype). Wins over `variant`. */
@@ -89,6 +91,7 @@ const ProjectCarouselView = forwardRef<HTMLDivElement, ViewProps>(
       renderShadow,
       renderFloor,
       persistKey,
+      slots,
       spin,
       onActiveChange,
       onProjectClick,
@@ -155,6 +158,7 @@ const ProjectCarouselView = forwardRef<HTMLDivElement, ViewProps>(
               )
             }
             opensOn={opensOn}
+            slots={slots}
             bare={variant === 'liquid'}
             renderShadow={renderShadow ? (p) => renderShadow(p) : undefined}
             onActiveChange={handleActive}
