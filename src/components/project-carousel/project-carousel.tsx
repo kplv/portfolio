@@ -3,6 +3,7 @@
 import { forwardRef, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { motion, type HTMLMotionProps } from 'motion/react';
 import { useDialKit, type DialConfig } from 'dialkit';
+import { classic, scale } from 'torph';
 import { TextMorph } from 'torph/react';
 import { Carousel } from '@/components/carousel';
 import { LiquidCard } from '@/components/liquid-card';
@@ -10,6 +11,10 @@ import type { Project } from '@/data/projects';
 import { useResolvedProjectAccent } from '@/hooks/use-resolved-project-accent';
 import { defaultTitleMorph, useTitleMorphDial, type TitleMorph } from './use-title-morph-dial';
 import styles from './project-carousel.module.css';
+
+/* torph 0.2 turned the old `scale` prop into a plugin, and a plugin list replaces the default */
+const GROW_PLUGINS = [classic(), scale()];
+const PLAIN_PLUGINS = [classic()];
 
 /** Defaults match Bencho's shipped values; 50 on the 0..100 knobs is "as tuned". */
 const carouselDialConfig = {
@@ -41,6 +46,12 @@ type CarouselDial = typeof carouselDefaults;
 /** Which card was at the front when each persisted carousel last unmounted. */
 const lastFront = new Map<string, number>();
 
+/** The card a carousel with this `persistKey` will open on (0 if none yet),
+ *  for a caller that shows its own title and needs it from the first frame. */
+export function getPersistedFront(persistKey: string, count: number): number {
+  return Math.min(lastFront.get(persistKey) ?? 0, Math.max(count - 1, 0));
+}
+
 export interface ProjectCarouselProps extends Omit<HTMLMotionProps<'div'>, 'children'> {
   projects: Project[];
   /** `solid` is the flat accent card; `liquid` is the WebGL plastic-bag card. */
@@ -55,6 +66,11 @@ export interface ProjectCarouselProps extends Omit<HTMLMotionProps<'div'>, 'chil
   renderShadow?: (project: Project) => ReactNode;
   /** A shadow on the floor under the whole ring, told which card is in front. */
   renderFloor?: (projects: Project[], activeIndex: number) => ReactNode;
+  /** False: no title under the ring, for a caller that shows its own. */
+  showTitle?: boolean;
+  /** What the title under the ring shows, told which card is in front.
+   *  Unset, it is the front card's name, morphing as the ring turns. */
+  renderTitle?: (projects: Project[], activeIndex: number) => ReactNode;
   /** Overrides the dial's spin (seconds per turn) — for fixed board states. */
   spin?: number;
   /** Register the DialKit panels for this instance. Off by default: the
@@ -90,6 +106,8 @@ const ProjectCarouselView = forwardRef<HTMLDivElement, ViewProps>(
       renderFace,
       renderShadow,
       renderFloor,
+      renderTitle,
+      showTitle = true,
       persistKey,
       slots,
       spin,
@@ -172,15 +190,28 @@ const ProjectCarouselView = forwardRef<HTMLDivElement, ViewProps>(
             spin={spin ?? dial.spin}
           />
         </div>
-        <button
-          type="button"
-          className={styles.title}
-          onClick={() => onProjectClick?.(active)}
-        >
-          <TextMorph as="span" {...morph}>
-            {active.name}
-          </TextMorph>
-        </button>
+        {showTitle && (
+          <button
+            type="button"
+            className={[styles.title, renderTitle ? styles.titleCustom : null]
+              .filter(Boolean)
+              .join(' ')}
+            onClick={() => onProjectClick?.(active)}
+          >
+            {renderTitle ? (
+              renderTitle(projects, activeIndex)
+            ) : (
+              <TextMorph
+                as="span"
+                duration={morph.duration}
+                ease={morph.ease}
+                plugins={morph.scale ? GROW_PLUGINS : PLAIN_PLUGINS}
+              >
+                {active.name}
+              </TextMorph>
+            )}
+          </button>
+        )}
         <div role="status" className={styles.srOnly}>
           {announced}
         </div>

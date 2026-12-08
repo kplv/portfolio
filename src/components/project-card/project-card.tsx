@@ -9,6 +9,7 @@ import {
   SPRING_THUMBNAIL_HOVER,
   SPRING_THUMBNAIL_PRESS,
 } from '@/config/animations';
+import { ImageSkeleton, useReveal } from '@/components/image-skeleton';
 import { useMotionTokens } from '@/config/motion-tokens';
 import { getAccentSolid, getAccentTextStyle, type Project } from '@/data/projects';
 import { useResolvedProjectAccent } from '@/hooks/use-resolved-project-accent';
@@ -57,6 +58,28 @@ const fadeTransition = {
   duration: 0.2,
   ease: [0.23, 1, 0.32, 1] as [number, number, number, number],
 };
+
+/** The phone on a card, over the outline of it until it has loaded. */
+function CardPhone({ src, alt }: { src: string; alt: string }) {
+  const { shown, ref, onLoad } = useReveal(src);
+  return (
+    <>
+      <ImageSkeleton src={src} shown={shown} />
+      <Image
+        ref={ref}
+        src={src}
+        alt={alt}
+        fill
+        sizes="(max-width: 428px) 100vw, 364px"
+        quality={90}
+        unoptimized
+        className={styles.image}
+        data-loaded={shown}
+        onLoad={onLoad}
+      />
+    </>
+  );
+}
 
 function useCanHover() {
   const [canHover, setCanHover] = useState<boolean | null>(null);
@@ -133,7 +156,9 @@ export function ProjectCard({
   return (
     <motion.div
       className={styles.wrapper}
-      style={{ '--project-accent': accentSolid } as React.CSSProperties}
+      style={
+        { '--project-accent': accentSolid, '--skeleton-color': accentSolid } as React.CSSProperties
+      }
     >
       <div className={styles.card}>
 
@@ -191,40 +216,37 @@ export function ProjectCard({
                   : { duration: 0 }
               }
             />
-            <motion.div
-              className={styles.imageInner}
-              animate={
-                isPressed && !shouldReduceMotion
-                  ? { scale: t.pressScale, transition: t.press }
-                  : { scale: t.restScale, transition: t.hover }
-              }
-              whileHover={
-                canHover === true && !shouldReduceMotion && !isPressed
-                  ? { scale: t.hoverScale, transition: t.hover }
-                  : undefined
-              }
-            >
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.div
-                  key={currentImage}
-                  className={styles.imageFrame}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={fadeTransition}
-                >
-                  <Image
-                    src={currentImage}
-                    alt={`${project.name} - ${project.description}`}
-                    fill
-                    sizes="(max-width: 428px) 100vw, 364px"
-                    quality={90}
-                    unoptimized
-                    className={styles.image}
-                  />
-                </motion.div>
-              </AnimatePresence>
-            </motion.div>
+            <div className={styles.imageFade}>
+              <motion.div
+                className={styles.imageInner}
+                animate={
+                  isPressed && !shouldReduceMotion
+                    ? { scale: t.pressScale, transition: t.press }
+                    : { scale: t.restScale, transition: t.hover }
+                }
+                whileHover={
+                  canHover === true && !shouldReduceMotion && !isPressed
+                    ? { scale: t.hoverScale, transition: t.hover }
+                    : undefined
+                }
+              >
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.div
+                    key={currentImage}
+                    className={styles.imageFrame}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={fadeTransition}
+                  >
+                    <CardPhone
+                      src={currentImage}
+                      alt={`${project.name} - ${project.description}`}
+                    />
+                  </motion.div>
+                </AnimatePresence>
+              </motion.div>
+            </div>
           </motion.div>
           <div className={styles.textBlock}>
             {SHOW_YEAR_TAG && project.cardYear ? (

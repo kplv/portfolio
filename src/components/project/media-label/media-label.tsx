@@ -1,14 +1,14 @@
 'use client';
 
 import { useMemo, type CSSProperties } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { SPRING_ICON_SWAP } from '@/config/animations';
+import { motion, useReducedMotion } from 'motion/react';
 import { useMotionTokens } from '@/config/motion-tokens';
 import {
   getAccentSolid,
   getAccentTextStyle,
   isCssGradient,
 } from '@/data/projects';
+import { CaptionBox } from './caption-box';
 import styles from './media-label.module.css';
 
 const arrowButtonVariants = {
@@ -116,27 +116,13 @@ export function MediaLabel({
           ) : null}
         </div>
       ) : null}
-      <AnimatePresence initial={false} mode="popLayout">
-        {label ? (
-          <motion.p
-            key={label}
-            layout
-            className={styles.label}
-            initial={
-              shouldReduceMotion ? false : { opacity: 0, filter: 'blur(8px)' }
-            }
-            animate={{ opacity: 1, filter: 'blur(0px)' }}
-            exit={
-              shouldReduceMotion
-                ? { opacity: 0 }
-                : { opacity: 0, filter: 'blur(8px)' }
-            }
-            transition={SPRING_ICON_SWAP}
-          >
-            {label}
-          </motion.p>
-        ) : null}
-      </AnimatePresence>
+      {/* the next caption replaces this one at once: it is a paragraph to read,
+          and any motion in it reads as the text being rearranged */}
+      {label ? (
+        <CaptionBox>
+          <p className={styles.label}>{label}</p>
+        </CaptionBox>
+      ) : null}
     </div>
   );
 }

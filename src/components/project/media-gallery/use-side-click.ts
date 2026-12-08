@@ -6,20 +6,17 @@ type Side = 'left' | 'right' | null;
 
 /** Click the left or right edge of a gallery to go back or forward.
  *  Mouse and pen only (a finger already swipes), and not after a drag.
- *  Over a live edge `data-side` is set, which the CSS turns into the same
+ *  Both edges stay live at the ends: what happens there is the caller's.
+ *  Over an edge `data-side` is set, which the CSS turns into the same
  *  pointer cursor the arrow buttons under the gallery show. Spread `bind`
  *  on the element that holds the slides. */
 export function useSideClick({
   zone,
-  canPrev,
-  canNext,
   onPrev,
   onNext,
 }: {
   /** how much of each edge counts, 0 to 0.5 */
   zone: number;
-  canPrev: boolean;
-  canNext: boolean;
   onPrev: () => void;
   onNext: () => void;
 }) {
@@ -29,8 +26,8 @@ export function useSideClick({
   const sideAt = (e: React.PointerEvent | React.MouseEvent): Side => {
     const r = e.currentTarget.getBoundingClientRect();
     const f = (e.clientX - r.left) / r.width;
-    if (f < zone && canPrev) return 'left';
-    if (f > 1 - zone && canNext) return 'right';
+    if (f < zone) return 'left';
+    if (f > 1 - zone) return 'right';
     return null;
   };
 

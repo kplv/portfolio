@@ -4,10 +4,10 @@ import { useEffect, useCallback, useMemo } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { usePathname, useRouter } from 'next/navigation';
 import { AboutSectionContent } from '@/components/about-client/about-client';
+import { CaptionShiftDials, DevDialRoot, LoadingDials } from '@/components/dev-dials';
 import { IntroText } from '@/components/intro-text';
 import { ProjectDetail } from '@/components/project-detail';
-import { foilCardSlots } from '@/components/foil-card';
-import { ProjectCarousel } from '@/components/project-carousel';
+import { ProjectList } from '@/components/project-list';
 import { ArenaIcon } from '@/components/icons/arena-icon';
 import { LinkedInIcon } from '@/components/icons/linkedin-icon';
 import { SocialLink } from '@/components/social-link/social-link';
@@ -35,6 +35,7 @@ export interface HomeClientProps {
 
 const MotionIntroText = motion(IntroText);
 const MotionSocialLinkList = motion(SocialLinkList);
+const MotionProjectList = motion(ProjectList);
 
 export function HomeClient({ projects, className }: HomeClientProps) {
   const shouldReduceMotion = useReducedMotion();
@@ -53,8 +54,8 @@ export function HomeClient({ projects, className }: HomeClientProps) {
 
   const router = useRouter();
 
-  /** Carousel shows only visible projects; hidden ones keep their routes. */
-  const carouselProjects = useMemo(
+  /** Home shows only visible projects; hidden ones keep their routes. */
+  const homeProjects = useMemo(
     () => projects.filter((p) => !p.hidden),
     [projects],
   );
@@ -106,14 +107,17 @@ export function HomeClient({ projects, className }: HomeClientProps) {
                 key={`project-${projectFromRoute.slug}`}
                 style={{ display: 'contents' }}
               >
-                <ProjectDetail
-                  project={projectFromRoute}
-                  onDismiss={handleCloseProject}
-                />
+                <CaptionShiftDials>
+                  <LoadingDials>
+                    <ProjectDetail
+                      project={projectFromRoute}
+                      onDismiss={handleCloseProject}
+                    />
+                  </LoadingDials>
+                </CaptionShiftDials>
               </motion.div>
             ) : (
-              <motion.div key="home" className={styles.home}>
-                <div className={styles.homeText}>
+              <motion.div key="home" style={{ display: 'contents' }}>
                 <MotionIntroText
                   variants={homeSectionVariants}
                   custom={{ enterOrder: 0, exitOrder: 2 }}
@@ -144,25 +148,24 @@ export function HomeClient({ projects, className }: HomeClientProps) {
                   />
                   <SocialLink href="/about" text="About" />
                 </MotionSocialLinkList>
-                </div>
 
-                <ProjectCarousel
-                  className={styles.homeCarousel}
-                  variants={homeSectionVariants}
-                  custom={{ enterOrder: 2, exitOrder: 0 }}
-                  initial={shouldReduceMotion ? reducedState : 'hidden'}
-                  animate={shouldReduceMotion ? reducedState : 'show'}
-                  exit={shouldReduceMotion ? reducedState : 'exit'}
-                  projects={carouselProjects}
-                  {...foilCardSlots}
-                  persistKey="home"
-                  onProjectClick={handleOpenProject}
-                />
+                <LoadingDials>
+                  <MotionProjectList
+                    variants={homeSectionVariants}
+                    custom={{ enterOrder: 2, exitOrder: 0 }}
+                    initial={shouldReduceMotion ? reducedState : 'hidden'}
+                    animate={shouldReduceMotion ? reducedState : 'show'}
+                    exit={shouldReduceMotion ? reducedState : 'exit'}
+                    projects={homeProjects}
+                    onProjectClick={handleOpenProject}
+                  />
+                </LoadingDials>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
       </main>
+      {(isHome || isProject) && <DevDialRoot />}
     </div>
   );
 }

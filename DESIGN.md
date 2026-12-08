@@ -24,9 +24,26 @@ what you were about to build, the rule wins; ask before breaking it.
 
 ## Interaction
 
+- **While a picture loads, its own outline stands in for it, with a light sweeping across (traced by `scripts/trace-skeletons.mjs`; run it after adding a picture). When a caption changes length, what is below glides to its new place on a 0.3s spring with no bounce; the text itself does not animate.**
+  Why: the outline says what is coming and where; the glide keeps the page from jumping under the reader.
+  <!-- 2026-12-08: "svg mask as a skeleton i mean"; of the shimmer style, "this is good apply as default"; "move block below with animiation as well i think it'd be layout animation" -->
+
+- **A gallery caption swaps instantly, with no animation.**
+  Why: it is a paragraph; animating it rearranges text that is being read.
+  <!-- 2026-12-08: "let's not have it on text we need some simple and relaable"; "perhaps no animation on text swap at all?" -->
+
+- **A project picture and the controls under it always fit the screen's height together. On a short screen the picture gets narrower, centred in the column, rather than spilling past the bottom.**
+  Why: arrows that are off screen while the picture is in view cannot be used.
+  <!-- 2026-12-08: "i think we need to somehow avoid situations like this when image and controls doesn't fit vh" -->
+
 - **The project media block (`ProjectMediaBlock`) uses `MediaGallery`, direction A: the browser's own horizontal scroll with scroll-snap. A trackpad swipe is sped up 1.5x; the settle onto a picture is a 0.7s spring that pulls a swipe that stops within 60% of half a picture onto it; the left and right 18% of the gallery are click targets (mouse only). Do not replace it with the spring pager (direction C) without asking.** This is for this gallery only; other galleries are different and do not follow it.
   Why: on an iPad A was the most performant and snappy, and C felt slow and sometimes missed gestures. The values are the owner's tuned defaults.
+  On touch screens snapping is mandatory, so a swipe never rests between pictures. <!-- 2026-12-08: "it often get stuck in the middle and requires lots of swiping" -->
   <!-- 2026-11-18: "A is most performant and feeling snappy C feels slow and sometimes doesnt catch gestures"; "snapping is too strong and fast" (settle slowed, pull added); "this is good default"; "let's use a gallery in project"; scope: "only for this one galleries are different" -->
+
+- **A media gallery never wraps around. Asked to go past the first or last picture (arrow button or edge click), the picture gives a little and springs back, as on an iPad: 32px out over 120ms, back over 400ms, no overshoot.**
+  Why: the bounce says the gallery scrolls and the tap worked, and that these are all the pictures there are.
+  <!-- 2026-12-08: "u shan't be able to tap on left and be scrolled to othre side of carousel"; "as on Ipad bounce image a bit back to indicate it scrollable and works but just these are all the pictures there is"; "i like apple rubber band" -->
 
 - **Over the clickable left and right edges of a gallery the cursor is `pointer`, the same one the arrow buttons under the gallery show. Never an arrow cursor, and not a custom cursor image.**
   Why: the edges do the same thing as the arrow buttons, so they show the same cursor; an arrow over the picture is noise.

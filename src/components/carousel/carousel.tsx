@@ -22,6 +22,9 @@ import {
 } from 'react';
 import styles from './carousel.module.css';
 
+/** for reading "has this hydrated": there is nothing to subscribe to */
+const noSubscribe = () => () => {};
+
 /* ── inlined from lab/spring ──────────────────────── */
 /* ── one spring, for everything that settles ───────────────
    The maths was already on this bench twice, copied by hand:
@@ -362,7 +365,13 @@ export function Carousel<T>({
   const goal = useRef(opensOn);
   const gliding = useRef(false);
   const dragScale = useRef(1);
-  const hintId = useId();
+  /* The hint's id goes on only once hydration is done. A generated id comes
+     from the component's place in the tree, and React sometimes counts that
+     place differently while hydrating a page than the server did, which is a
+     hydration error on about one load in five. */
+  const generated = useId();
+  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const hintId = hydrated ? generated : undefined;
   const drag = useRef<{
     x0: number;
     t0: number;

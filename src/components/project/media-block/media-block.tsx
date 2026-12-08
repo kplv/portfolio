@@ -1,10 +1,15 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useContext, useEffect, useRef, useState, type CSSProperties } from 'react';
 import Image from 'next/image';
 import { useReducedMotion } from 'motion/react';
 import type { MediaBlock } from '@/data/projects';
-import { MediaGallery, type MediaGalleryHandle } from '@/components/project/media-gallery';
+import { ImageSkeleton, LoadingContext, useReveal } from '@/components/image-skeleton';
+import {
+  MediaGallery,
+  type GalleryBounce,
+  type MediaGalleryHandle,
+} from '@/components/project/media-gallery';
 import { MediaLabel } from '@/components/project/media-label';
 import styles from './media-block.module.css';
 
@@ -16,6 +21,8 @@ export interface ProjectMediaBlockProps {
   accent: string;
   /** Single color for borders / color-mix (last gradient stop when accent is a gradient). */
   accentSolid: string;
+  /** The gallery's end bounce, for tuning on /plush-jungle. */
+  bounce?: GalleryBounce;
 }
 
 function useInView(ref: React.RefObject<HTMLElement | null>) {
@@ -39,17 +46,20 @@ function useInView(ref: React.RefObject<HTMLElement | null>) {
 }
 
 function ProjectImage({ src, alt, cover }: { src: string; alt: string; cover?: boolean }) {
-  const [isLoaded, setIsLoaded] = useState(false);
-
-  useEffect(() => {
-    setIsLoaded(false);
-  }, [src]);
+  const { shown, ref, onLoad } = useReveal(src);
+  const { style } = useContext(LoadingContext);
+  // a traced outline sits where the picture will; the plain pulse fills the box
+  const outline = style === 'silhouette' || style === 'shimmer';
 
   return (
     <>
-      <span className={styles.skeleton} data-loaded={isLoaded} aria-hidden="true" />
+      {style === 'pulse' && (
+        <span className={styles.skeleton} data-loaded={shown} aria-hidden="true" />
+      )}
       <div className={cover ? styles.frameCover : styles.frame}>
+        {outline && <ImageSkeleton src={src} shown={shown} />}
         <Image
+          ref={ref}
           src={src}
           alt={alt}
           fill
@@ -57,9 +67,11 @@ function ProjectImage({ src, alt, cover }: { src: string; alt: string; cover?: b
           quality={90}
           unoptimized
           className={styles.media}
-          data-loaded={isLoaded}
+          data-loaded={shown}
           data-cover={cover || undefined}
-          onLoad={() => setIsLoaded(true)}
+          onLoad={onLoad}
+          // a picture that will not come must not leave its skeleton running
+          onError={onLoad}
         />
       </div>
     </>
@@ -150,6 +162,7 @@ export function ProjectMediaBlock({
   media,
   accent,
   accentSolid,
+  bounce,
 }: ProjectMediaBlockProps) {
   const items = media ? (Array.isArray(media) ? media : [media]) : [];
   const isGallery = items.length > 1;
@@ -169,8 +182,8 @@ export function ProjectMediaBlock({
     ? {
         current: index + 1,
         total,
-        onPrev: () => gallery.current?.goTo((index - 1 + total) % total),
-        onNext: () => gallery.current?.goTo((index + 1) % total),
+        onPrev: () => gallery.current?.goTo(index - 1),
+        onNext: () => gallery.current?.goTo(index + 1),
       }
     : {};
 
@@ -178,6 +191,7 @@ export function ProjectMediaBlock({
     <MediaGallery
       key={items.map((m) => m.src).join('|')}
       ref={gallery}
+      bounce={bounce}
       count={total}
       index={index}
       onIndexChange={setIndex}
@@ -201,7 +215,9 @@ export function ProjectMediaBlock({
   return (
     <div
       className={styles.block}
-      style={{ '--media-accent-color': accentSolid } as CSSProperties}
+      style={
+        { '--media-accent-color': accentSolid, '--skeleton-color': accentSolid } as CSSProperties
+      }
     >
       {mediaFrame && (
         <div className={styles.frameLeadIn}>{mediaFrame}</div>

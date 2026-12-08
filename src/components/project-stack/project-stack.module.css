@@ -1,0 +1,564 @@
+/* ── the stack (desktop, tablet) ───────────────────────────────
+   Cards overlap in a fan, the first on top. Each card's place is
+   worked out here from --i, --step and --card-w, so the component
+   only says which card is which. The card width follows the screen
+   height, so a short laptop gets smaller cards rather than a stack
+   pushed off the bottom. */
+.root {
+  --card-w: clamp(120px, 21svh, 184px);
+  /* 206x292, the home card's ratio */
+  --card-h: calc(var(--card-w) * 292 / 206);
+  --card-r: calc(var(--card-w) * 0.1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  display: flex;
+  flex-direction: column;
+  /* the stack box keeps the lift's room on top, so this reads as ~30px */
+  gap: 6px;
+  min-width: 0;
+}
+
+.stack {
+  position: relative;
+  width: calc(var(--card-w) * (1 + var(--step) * (var(--n) - 1)));
+  /* room above for the lift and the tilt's raised corner */
+  height: calc(var(--card-h) + var(--lift) + 12px);
+  /* the first card leans left about its foot; this lines its raised
+     corner up with the text above instead of poking past it */
+  margin-left: max(0px, calc(-1 * sin(var(--first-angle)) * var(--card-h)));
+}
+
+/* The slot is the hit area and never moves: only the card inside it
+   lifts. If the box under the pointer moved, lifting a card could slide
+   it off the pointer, drop it, and lift it again. */
+.slot {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--i) * var(--step) * var(--card-w));
+  width: var(--card-w);
+  height: var(--card-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--card-r);
+  background: none;
+  rotate: var(--angle);
+  transform-origin: 50% 100%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.slot:focus-visible {
+  outline: none;
+}
+
+.slot:focus-visible .card {
+  outline: 2px solid var(--text-primary-color);
+  outline-offset: 4px;
+}
+
+.card {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: inherit;
+  translate: 0 0;
+  scale: 1;
+  transition:
+    translate 320ms var(--ease-out),
+    scale 160ms var(--ease-out);
+}
+
+.slot[data-active='true'] .card {
+  translate: 0 calc(-1 * var(--lift));
+}
+
+/* the squish */
+.slot:active .card,
+.galleryCard:active .card {
+  scale: 0.97;
+}
+
+.cardFace {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  isolation: isolate;
+}
+
+/* ── the line under the cards ─────────────────────────────────── */
+.caption {
+  display: grid;
+  max-width: 44ch;
+}
+
+/* the cards are under the line: a short line sits on them, not on top */
+.caption[data-hug='bottom'] .captionLine {
+  align-self: end;
+}
+
+/* the cards are beside the line: a short line sits level with them */
+.caption[data-hug='center'] .captionLine {
+  align-self: center;
+}
+
+.captionLine {
+  display: block;
+  grid-area: 1 / 1;
+  margin: 0;
+  font-size: var(--text-primary-size);
+  font-weight: var(--text-primary-weight);
+  line-height: var(--text-primary-line-height);
+  color: var(--text-primary-color);
+  text-wrap: pretty;
+  cursor: default;
+  opacity: 0;
+  filter: blur(4px);
+  pointer-events: none;
+  user-select: none;
+  /* out: quick, so the new line never fights it */
+  transition:
+    opacity 140ms ease-out,
+    filter 140ms ease-out;
+}
+
+.captionLine[data-active='true'] {
+  opacity: 1;
+  filter: blur(0);
+  pointer-events: auto;
+  user-select: text;
+  /* in: a touch later and a touch longer */
+  transition:
+    opacity 260ms var(--ease-out) 40ms,
+    filter 260ms var(--ease-out) 40ms;
+}
+
+.captionName {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* ── the list (desktop, tablet) ───────────────────────────────
+   Every project at once, a row each: a 4:3 card as tall as two lines
+   of the text beside it, so the card and the words read as one. */
+.listRoot {
+  /* two lines of primary text (its line height is 160%) */
+  --card-h: calc(var(--text-primary-size) * 1.6 * 2);
+  --card-w: calc(var(--card-h) * 4 / 3);
+  --card-r: calc(var(--card-h) * 0.12);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  min-width: 0;
+  /* as wide as the desktop text column, so on a tablet the lines
+     break where they do on a desktop instead of running across */
+  max-width: 660px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: opacity 200ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--text-primary-color);
+  outline-offset: 6px;
+  border-radius: var(--card-r);
+}
+
+.rowCard {
+  position: relative;
+  flex: none;
+  width: var(--card-w);
+  height: var(--card-h);
+  border-radius: var(--card-r);
+}
+
+.row:active .card {
+  scale: 0.97;
+}
+
+/* pointing at one row sets the others back */
+@media (hover: hover) and (pointer: fine) {
+  .list:has(.row:hover) .row:not(:hover) {
+    opacity: 0.45;
+  }
+}
+
+.lineText {
+  font-size: var(--text-primary-size);
+  font-weight: var(--text-primary-weight);
+  line-height: var(--text-primary-line-height);
+  color: var(--text-primary-color);
+  text-wrap: pretty;
+}
+
+/* ── the pile (desktop, tablet) ───────────────────────────────
+   Cards each leaning their own way, the first on top, the line beside
+   them. Down (below): small 9:16 cards one below the other, the pile a
+   little taller than the line. Across (after): 3:4 cards overlapping
+   left to right in a fixed width. */
+.pileRoot {
+  /* one line of primary text (its line height is 160%) */
+  --line: calc(var(--text-primary-size) * 1.6);
+  --card-h: calc(var(--line) * 2.2);
+  --card-w: calc(var(--card-h) * 9 / 16);
+  --card-r: calc(var(--card-w) * 0.16);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  min-width: 0;
+  max-width: 660px;
+}
+
+.pile {
+  position: relative;
+  flex: none;
+  /* room either side for the lean and the nudge, and on the right for the slide */
+  width: calc(var(--card-w) * (1 + var(--slide)) + 24px);
+  height: calc(var(--card-h) * (1 + var(--step) * (var(--n) - 1)));
+}
+
+/* the hit area never moves; only the card inside it slides (see .slot) */
+.pileSlot {
+  position: absolute;
+  top: calc(var(--i) * var(--step) * var(--card-h));
+  left: calc(12px + var(--nudge));
+  width: var(--card-w);
+  height: var(--card-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--card-r);
+  background: none;
+  rotate: var(--angle);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pileSlot:focus-visible {
+  outline: none;
+}
+
+.pileSlot:focus-visible .card {
+  outline: 2px solid var(--text-primary-color);
+  outline-offset: 3px;
+}
+
+/* the cards overlap, so each needs an edge against the one under it */
+.pileSlot .cardFace {
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
+}
+
+/* the card in focus slides toward its line, out from under the others */
+.pileSlot[data-active='true'] .card {
+  translate: calc(var(--card-w) * var(--slide)) 0;
+}
+
+.pileSlot:active .card {
+  scale: 0.95;
+}
+
+/* across: square cards overlapping left to right, sized so the pile is
+   --pile-w wide; the card in focus rises out of it */
+/* across, the line is under the cards and as wide as the column, so it
+   lines up with the intro text above: same width, same type */
+.pileRoot[data-direction='across'] {
+  --card-w: calc(var(--pile-w) / (1 + var(--step) * (var(--n) - 1)));
+  --card-h: var(--card-w);
+  --card-r: calc(var(--card-w) * 0.08);
+
+  flex-direction: column;
+  align-items: flex-start;
+  /* the pile keeps 12px under its cards (for the lean), so this reads as ~24px */
+  gap: 12px;
+  max-width: none;
+}
+
+.pileRoot[data-direction='across'] .pileLine {
+  width: 100%;
+}
+
+.pileRoot[data-direction='across'] .caption {
+  /* the intro's own cap, so on a wide screen the two still match */
+  max-width: var(--content-max-width);
+}
+
+/* ── the image face ───────────────────────────────────────────
+   A project image under the home cards' edition, over the project's
+   colour; the next one loads, then fades in on top, then the old one goes. */
+.imageFace {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.imageLayer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+
+.imageLayer[data-ready='true'] {
+  opacity: 1;
+}
+
+/* a hairline on the image so a pale screenshot keeps its edge */
+.imageFace::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+  pointer-events: none;
+}
+
+.pileRoot[data-direction='across'] .pile {
+  /* room for the lean either side, and above for the rise */
+  width: calc(var(--pile-w) + 24px);
+  height: calc(var(--card-h) + var(--lift) + 24px);
+}
+
+.pileRoot[data-direction='across'] .pileSlot {
+  top: auto;
+  bottom: calc(12px + var(--nudge));
+  left: calc(12px + var(--i) * var(--step) * var(--card-w));
+  transform-origin: 50% 100%;
+}
+
+.pileFloat {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: inherit;
+  transform-origin: 50% 100%;
+}
+
+.pileRoot[data-direction='across'] .pileSlot:active .card {
+  scale: 0.97;
+}
+
+.pileLine {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* ── phone: the line above the floating ring ─────────────────── */
+.ringRoot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+/* the ring takes what is left of the screen. --ring-bleed lets the
+   page widen it past its own padding, so the outer cards end near the
+   screen's sides; --stage-crop fits the ring to the cards, not the air
+   round them (see Carousel). */
+.ringCarousel {
+  --stage-crop: 50;
+
+  flex: 1 1 auto;
+  min-height: 200px;
+  width: calc(100% + 2 * var(--ring-bleed, 0px));
+  max-width: none;
+  margin-left: calc(-1 * var(--ring-bleed, 0px));
+}
+
+/* ── phone: the button and the sheet (previous direction) ──────────────────────────── */
+.sheetRoot {
+  display: grid;
+  place-items: center;
+}
+
+.sheetPrompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.sheetHeading {
+  margin: 0;
+  font-size: var(--text-tertiary-size);
+  font-weight: 400;
+  line-height: var(--text-tertiary-line-height);
+  color: var(--text-secondary-color);
+}
+
+/* the Go Back button's style (navigation-header .goBack), without the arrow */
+.projectsButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 16px;
+  border-radius: 100px;
+  border: 1.5px solid var(--border-ghost-color);
+  appearance: none;
+  background-color: var(--glass-bg);
+  color: var(--text-primary-color);
+  font: inherit;
+  font-size: 18px;
+  line-height: var(--text-primary-line-height);
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  transition: background-color 150ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.projectsButton::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+}
+
+.projectsButton:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .projectsButton:hover {
+    background-color: var(--glass-bg-hover);
+  }
+}
+
+.projectsButton:active {
+  background-color: var(--glass-bg-hover);
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgb(0 0 0 / 0.4);
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 101;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 0 calc(32px + env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  background: var(--background-color);
+  outline: none;
+}
+
+.handle {
+  align-self: center;
+  width: 36px;
+  height: 5px;
+  margin-bottom: 24px;
+  border-radius: 3px;
+  background: color-mix(in oklch, var(--text-primary-color) 20%, transparent);
+}
+
+.galleryRoot {
+  /* the next card always peeks in, on any phone */
+  --card-w: min(64vw, 260px);
+  --card-h: calc(var(--card-w) * 292 / 206);
+  --card-r: calc(var(--card-w) * 0.1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.gallery {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 16px;
+  /* room for the bleed shadow and the press, which the scroller would clip */
+  padding: 8px 16px 40px;
+  margin-block: -8px -40px;
+  scrollbar-width: none;
+}
+
+.gallery::-webkit-scrollbar {
+  display: none;
+}
+
+.galleryCard {
+  position: relative;
+  flex: none;
+  width: var(--card-w);
+  height: var(--card-h);
+  padding: 0;
+  border: 0;
+  border-radius: var(--card-r);
+  background: none;
+  scroll-snap-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.galleryCaption {
+  padding-inline: 16px;
+  max-width: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: scale 160ms var(--ease-out);
+  }
+
+  .projectsButton,
+  .row {
+    transition: none;
+  }
+
+  .captionLine,
+  .captionLine[data-active='true'] {
+    filter: none;
+    transition: opacity 160ms ease-out;
+  }
+}

@@ -51,7 +51,8 @@ export function Button({ label, icon, themeSwitch, onClick, className, hitSlop =
         .join(' ')}
       onClick={handleClick}
       aria-pressed={pressed}
-      aria-label={themeSwitch ? (isDark ? 'Switch to light theme' : 'Switch to dark theme') : undefined}
+      // the server does not know the theme: say what it said until the page is up
+      aria-label={themeSwitch ? (mounted && isDark ? 'Switch to light theme' : 'Switch to dark theme') : undefined}
       whileTap={
         shouldReduceMotion
           ? undefined

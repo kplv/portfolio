@@ -77,6 +77,8 @@ uniform float uLean;
 uniform float uPhoneW;
 uniform float uPhoneX;
 uniform float uPhoneY;
+/* the image's own width / height (0.4923 for a phone screen) */
+uniform float uImgAsp;
 uniform float uScale;
 uniform float uAngle;
 uniform float uSparkle;
@@ -133,7 +135,7 @@ void main() {
 
   /* the card: accent ground, then the phone, full resolution */
   vec3 col = mix(uB, uA, vUv.y);
-  float ph = uPhoneW * asp / 0.4923;
+  float ph = uPhoneW * asp / uImgAsp;
   vec2 tuv = vec2((vUv.x - 0.5 - uPhoneX) / uPhoneW + 0.5, 1.0 - ((1.0 - vUv.y) - uPhoneY) / ph);
   vec2 inb = step(vec2(0.0), tuv) * step(tuv, vec2(1.0));
   vec4 t = texture2D(uTex, clamp(tuv, 0.0, 1.0)) * inb.x * inb.y;
@@ -247,7 +249,7 @@ function ensureGl(): Gl | null {
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const names = [
-    'uTex', 'uRes', 'uMouse', 'uTime', 'uPx', 'uHover', 'uEdition', 'uIntensity', 'uLean', 'uPhoneW', 'uPhoneX', 'uPhoneY', 'uScale', 'uAngle', 'uSparkle', 'uBody', 'uHue', 'uScan', 'uReach', 'uSparkSize', 'uSparkSpeed', 'uA', 'uB',
+    'uTex', 'uRes', 'uMouse', 'uTime', 'uPx', 'uHover', 'uEdition', 'uIntensity', 'uLean', 'uPhoneW', 'uPhoneX', 'uPhoneY', 'uImgAsp', 'uScale', 'uAngle', 'uSparkle', 'uBody', 'uHue', 'uScan', 'uReach', 'uSparkSize', 'uSparkSpeed', 'uA', 'uB',
   ];
   const u: Gl['u'] = {};
   for (const n of names) u[n] = gl.getUniformLocation(prog, n);
@@ -256,13 +258,49 @@ function ensureGl(): Gl | null {
 }
 
 /* textures by source, uploaded once and shared by every face */
-const textures = new Map<string, { tex: WebGLTexture; loaded: boolean }>();
+interface Texture {
+  tex: WebGLTexture;
+  loaded: boolean;
+  /** the image's width / height, once it has loaded */
+  aspect: number;
+  /** last drawn, for eviction */
+  used: number;
+  /** resolves with the aspect once uploaded, or null if the image failed */
+  ready: Promise<number | null>;
+}
+const textures = new Map<string, Texture>();
+/** A phone screen, until the image says otherwise. */
+const PHONE_ASPECT = 0.4923;
+/** Textures kept beyond the ones on screen. Cards that cycle through
+ *  screenshots would otherwise hold every one they ever showed. */
+const MAX_TEXTURES = 8;
+
+/** Drop the least recently drawn textures no face is showing, down to
+ *  MAX_TEXTURES if it can. One still loading, or loaded but not drawn yet
+ *  (a face is about to mount it), is never idle; nor is `keep`. */
+function evict(gl: WebGLRenderingContext, keep: string) {
+  if (textures.size <= MAX_TEXTURES) return;
+  const inUse = new Set<string>([keep]);
+  for (const f of faces) inUse.add(f.read().src);
+  const now = performance.now();
+  const idle = [...textures]
+    .filter(([src, t]) => !inUse.has(src) && t.loaded && now - t.used > 2000)
+    .sort((a, b) => a[1].used - b[1].used);
+  for (const [src, t] of idle) {
+    if (textures.size <= MAX_TEXTURES) break;
+    gl.deleteTexture(t.tex);
+    textures.delete(src);
+  }
+}
 
 function textureFor(src: string): WebGLTexture | null {
   const g = ensureGl();
   if (!g) return null;
   const hit = textures.get(src);
-  if (hit) return hit.tex;
+  if (hit) {
+    hit.used = performance.now();
+    return hit.tex;
+  }
   const { gl } = g;
   const tex = gl.createTexture()!;
   gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -273,12 +311,24 @@ function textureFor(src: string): WebGLTexture | null {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  textures.set(src, { tex, loaded: false });
+  let settle: (aspect: number | null) => void = () => {};
+  const ready = new Promise<number | null>((r) => (settle = r));
+  const entry: Texture = { tex, loaded: false, aspect: PHONE_ASPECT, used: performance.now(), ready };
+  textures.set(src, entry);
+  evict(gl, src);
 
   const img = new Image();
   img.decoding = 'async';
+  img.onerror = () => settle(null);
   img.onload = async () => {
-    /* 1302x2645 is far more than a card needs */
+    /* evicted while it loaded */
+    if (textures.get(src) !== entry) return settle(null);
+    const w0 = img.naturalWidth;
+    const h0 = img.naturalHeight;
+    /* A phone screen sits whole on its card, so 1300 tall is plenty (1302x2645
+       is far more than a card needs). A wide screenshot gets zoomed into, so
+       it keeps up to 2048 across. The image keeps its shape either way. */
+    const fit = Math.min(1, (h0 > w0 ? 1300 : 2048) / Math.max(w0, h0));
     /* The unpack flip/premultiply flags are ignored for an ImageBitmap, so a
        bitmap is flipped and premultiplied when it is made; the <img>
        fallback leans on the flags instead. Either way it is flipped once. */
@@ -286,8 +336,8 @@ function textureFor(src: string): WebGLTexture | null {
     let prepared = false;
     try {
       source = await createImageBitmap(img, {
-        resizeWidth: 640,
-        resizeHeight: 1300,
+        resizeWidth: Math.max(1, Math.round(w0 * fit)),
+        resizeHeight: Math.max(1, Math.round(h0 * fit)),
         resizeQuality: 'high',
         imageOrientation: 'flipY',
         premultiplyAlpha: 'premultiply',
@@ -300,12 +350,23 @@ function textureFor(src: string): WebGLTexture | null {
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !prepared);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !prepared);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
-    textures.get(src)!.loaded = true;
+    entry.loaded = true;
+    entry.aspect = w0 / h0;
+    entry.used = performance.now();
+    settle(entry.aspect);
     for (const f of faces) f.dirty = true;
     kick();
   };
   img.src = src;
   return tex;
+}
+
+/** Load an image for the faces ahead of drawing it. Resolves with its
+ *  width / height once it is on the GPU, or null if it failed to load (or
+ *  there is no WebGL), so a face can wait instead of drawing a blank. */
+export function loadFaceImage(src: string): Promise<number | null> {
+  if (!textureFor(src)) return Promise.resolve(null);
+  return textures.get(src)?.ready ?? Promise.resolve(null);
 }
 
 /* ── faces and the loop ──────────────────────────────────── */
@@ -359,6 +420,7 @@ function draw(f: FaceState) {
   gl.uniform1f(u.uPhoneW, p.phoneW);
   gl.uniform1f(u.uPhoneX, p.phoneX);
   gl.uniform1f(u.uPhoneY, p.phoneY);
+  gl.uniform1f(u.uImgAsp, textures.get(p.src)?.aspect ?? PHONE_ASPECT);
   gl.uniform1f(u.uScale, p.scale);
   gl.uniform1f(u.uAngle, (p.angle * Math.PI) / 180);
   gl.uniform1f(u.uSparkle, p.sparkle);

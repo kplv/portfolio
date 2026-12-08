@@ -10,3 +10,9 @@
   width: 100%;
   max-width: 520px;
 }
+
+/* the home page's line, centred under the ring */
+.caption {
+  margin-inline: auto;
+  text-align: center;
+}

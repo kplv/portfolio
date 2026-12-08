@@ -1,0 +1,5 @@
+/* Agentation's button has the bottom right corner too: sit above it.
+   (Once a panel has been dragged it has no data-position, and stays put.) */
+body .dialkit-panel[data-position='bottom-right'] {
+  bottom: 72px;
+}

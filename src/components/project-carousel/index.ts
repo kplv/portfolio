@@ -1,1 +1,1 @@
-export { ProjectCarousel, type ProjectCarouselProps } from './project-carousel';
+export { getPersistedFront, ProjectCarousel, type ProjectCarouselProps } from './project-carousel';

@@ -11,7 +11,8 @@ const DEFAULT_SOCIAL_ACCENT = 'var(--text-display-gradient)';
 
 export interface SocialLinkProps {
   href: string;
-  text: string;
+  /** The visible label, normally a string. */
+  text: ReactNode;
   icon?: ReactNode;
   /** CSS color or gradient (e.g. display token). Defaults to `--text-display-gradient`. */
   accent?: string;

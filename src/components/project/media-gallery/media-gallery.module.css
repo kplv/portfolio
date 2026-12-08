@@ -15,6 +15,16 @@
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+  /* soft, for a trackpad: the gallery's own spring settles a swipe */
+  scroll-snap-type: x proximity;
+}
+
+/* A finger gets no such spring, and soft snapping leaves a short swipe resting
+   between two pictures. On touch it always lands on one. */
+@media (pointer: coarse) {
+  .scroller {
+    scroll-snap-type: x mandatory;
+  }
 }
 
 .scroller::-webkit-scrollbar {

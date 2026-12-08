@@ -1,0 +1,79 @@
+.slot {
+  position: relative;
+  display: inline-block;
+}
+
+/* The real label paints a gradient clipped to all the text inside it, the
+   hidden width holder included, so the old name would show through. Off here. */
+span:has(> .slot) {
+  background-image: none;
+}
+
+/* holds the width and is the link's accessible name; the stage is what shows */
+.sizer {
+  opacity: 0;
+}
+
+/* A solid fill: per-letter motion cannot carry a gradient clipped to text, and
+   emoji should not take one. The accent's own end colour, so the hover looks
+   the same. */
+.stage {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  color: var(--text-primary-color);
+  -webkit-text-fill-color: currentColor;
+}
+
+@media (hover: hover) {
+  a:hover .stage {
+    color: var(--mint-500);
+  }
+}
+
+a:active .stage,
+a:focus-visible .stage {
+  color: var(--mint-500);
+}
+
+.row {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+/* the list brings the home page's bottom padding; centre the links alone */
+.row nav {
+  align-self: center;
+  padding: 0;
+}
+
+/* a tail needs room past the name: the home page's 24px is not enough for an emoji */
+.row[data-direction='tail'] nav {
+  gap: 40px;
+}
+
+.sampler {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-content: center;
+  justify-items: start;
+  gap: 40px 24px;
+  padding: 32px 48px;
+}
+
+.sample {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.name {
+  font-size: var(--text-tertiary-size);
+  color: color-mix(in srgb, var(--text-primary-color) 60%, transparent);
+}

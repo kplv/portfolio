@@ -43,6 +43,8 @@ export interface Project {
   name: string;
   /** Short tagline shown on the project card */
   description: string;
+  /** The line under the home cards, after the name: "Ostrom, <homeCaption>". */
+  homeCaption?: string;
   /** Longer intro text shown in the project detail header */
   intro?: string;
   image: string;
@@ -163,6 +165,22 @@ export function getProjectByPathname(
  *  `count` visible ones in carousel order, wrapping round, never the project
  *  itself and never a hidden one. Opening a hidden project starts from the
  *  first visible one. */
+/** Every image in a project's sections, in order, without repeats; videos
+ *  are left out. Empty when the project has no sections. */
+export function getProjectImages(project: Project): string[] {
+  const out: string[] = [];
+  for (const section of project.sections ?? []) {
+    for (const block of section.blocks) {
+      if (block.type !== 'media') continue;
+      const items = Array.isArray(block.media) ? block.media : [block.media];
+      for (const m of items) {
+        if (m.type === 'image' && !out.includes(m.src)) out.push(m.src);
+      }
+    }
+  }
+  return out;
+}
+
 export function getRelatedProjects(
   project: Project,
   count: number,
@@ -184,6 +202,7 @@ export const projects: Project[] = [
   {
     id: '1',
     slug: 'ostrom',
+    homeCaption: 'a smart home and solar energy app',
     name: 'Ostrom',
     description:
       'Redesign, design engineering, and process improvements for an energy management provider',
@@ -410,6 +429,7 @@ export const projects: Project[] = [
   {
     id: '2',
     slug: 'trade-republic',
+    homeCaption: 'security features and performance review tools at a trading unicorn',
     name: 'Trade Republic',
     description:
       'Security, performance tool, and interaction for a European savings platform with 8M+ customers',
@@ -566,6 +586,7 @@ export const projects: Project[] = [
   {
     id: '3',
     slug: 'devices',
+    homeCaption: 'a leap into voice assistants on home devices, before ChatGPT',
     name: 'Sber Devices',
     description:
       'City-exploration and productivity features for a mobile, TV, and voice-first product',
