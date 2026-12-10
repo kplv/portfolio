@@ -12,6 +12,7 @@ import { getAccentSolid, type Project } from '@/data/projects';
 import { useOrderedRouteSectionVariants } from '@/hooks/use-ordered-route-section-variants';
 import { useResolvedProjectAccent } from '@/hooks/use-resolved-project-accent';
 import styles from './project-detail.module.css';
+import { useSectionEntrance } from '@/hooks/use-section-entrance';
 
 export interface ProjectDetailProps {
   project: Project;
@@ -30,6 +31,7 @@ export function ProjectDetailView({
   resolvedAccent: resolvedAccentProp,
 }: ProjectDetailViewProps) {
   const shouldReduceMotion = useReducedMotion();
+  const entrance = useSectionEntrance();
   const sectionVariants = useOrderedRouteSectionVariants();
   const resolvedFromData = useResolvedProjectAccent(project);
   const resolvedAccent = resolvedAccentProp ?? resolvedFromData;
@@ -53,7 +55,7 @@ export function ProjectDetailView({
           className={styles.entryBlock}
           variants={sectionVariants}
           custom={{ enterOrder: 0, exitOrder: sectionCount }}
-          initial={shouldReduceMotion ? reducedState : 'hidden'}
+          {...entrance(0)}
           animate={shouldReduceMotion ? reducedState : 'show'}
           exit={shouldReduceMotion ? reducedState : 'exit'}
         >
@@ -84,7 +86,7 @@ export function ProjectDetailView({
             className={styles.section}
             variants={sectionVariants}
             custom={{ enterOrder: i + 1, exitOrder: sectionCount - i - 1 }}
-            initial={shouldReduceMotion ? reducedState : 'hidden'}
+            {...entrance(Math.min(i + 1, 4))}
             animate={shouldReduceMotion ? reducedState : 'show'}
             exit={shouldReduceMotion ? reducedState : 'exit'}
           >
@@ -102,7 +104,7 @@ export function ProjectDetailView({
           className={styles.section}
           variants={sectionVariants}
           custom={{ enterOrder: sectionCount + 1, exitOrder: 0 }}
-          initial={shouldReduceMotion ? reducedState : 'hidden'}
+          {...entrance(4)}
           animate={shouldReduceMotion ? reducedState : 'show'}
           exit={shouldReduceMotion ? reducedState : 'exit'}
         >

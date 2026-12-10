@@ -4,7 +4,7 @@ import { useEffect, useCallback, useMemo } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { usePathname, useRouter } from 'next/navigation';
 import { AboutSectionContent } from '@/components/about-client/about-client';
-import { CaptionShiftDials, DevDialRoot, LoadingDials } from '@/components/dev-dials';
+import { useSectionEntrance } from '@/hooks/use-section-entrance';
 import { IntroText } from '@/components/intro-text';
 import { ProjectDetail } from '@/components/project-detail';
 import { ProjectList } from '@/components/project-list';
@@ -39,6 +39,7 @@ const MotionProjectList = motion(ProjectList);
 
 export function HomeClient({ projects, className }: HomeClientProps) {
   const shouldReduceMotion = useReducedMotion();
+  const entrance = useSectionEntrance();
   const homeSectionVariants = useOrderedRouteSectionVariants();
   const pathname = usePathname();
   const isAbout = pathname === '/about';
@@ -107,21 +108,17 @@ export function HomeClient({ projects, className }: HomeClientProps) {
                 key={`project-${projectFromRoute.slug}`}
                 style={{ display: 'contents' }}
               >
-                <CaptionShiftDials>
-                  <LoadingDials>
-                    <ProjectDetail
-                      project={projectFromRoute}
-                      onDismiss={handleCloseProject}
-                    />
-                  </LoadingDials>
-                </CaptionShiftDials>
+                <ProjectDetail
+                  project={projectFromRoute}
+                  onDismiss={handleCloseProject}
+                />
               </motion.div>
             ) : (
               <motion.div key="home" style={{ display: 'contents' }}>
                 <MotionIntroText
                   variants={homeSectionVariants}
                   custom={{ enterOrder: 0, exitOrder: 2 }}
-                  initial={shouldReduceMotion ? reducedState : 'hidden'}
+                  {...entrance(0)}
                   animate={shouldReduceMotion ? reducedState : 'show'}
                   exit={shouldReduceMotion ? reducedState : 'exit'}
                   header={INTRO_HEADER}
@@ -132,7 +129,7 @@ export function HomeClient({ projects, className }: HomeClientProps) {
                 <MotionSocialLinkList
                   variants={homeSectionVariants}
                   custom={{ enterOrder: 1, exitOrder: 1 }}
-                  initial={shouldReduceMotion ? reducedState : 'hidden'}
+                  {...entrance(1)}
                   animate={shouldReduceMotion ? reducedState : 'show'}
                   exit={shouldReduceMotion ? reducedState : 'exit'}
                 >
@@ -149,23 +146,20 @@ export function HomeClient({ projects, className }: HomeClientProps) {
                   <SocialLink href="/about" text="About" />
                 </MotionSocialLinkList>
 
-                <LoadingDials>
-                  <MotionProjectList
-                    variants={homeSectionVariants}
-                    custom={{ enterOrder: 2, exitOrder: 0 }}
-                    initial={shouldReduceMotion ? reducedState : 'hidden'}
-                    animate={shouldReduceMotion ? reducedState : 'show'}
-                    exit={shouldReduceMotion ? reducedState : 'exit'}
-                    projects={homeProjects}
-                    onProjectClick={handleOpenProject}
-                  />
-                </LoadingDials>
+                <MotionProjectList
+                  variants={homeSectionVariants}
+                  custom={{ enterOrder: 2, exitOrder: 0 }}
+                  {...entrance(2)}
+                  animate={shouldReduceMotion ? reducedState : 'show'}
+                  exit={shouldReduceMotion ? reducedState : 'exit'}
+                  projects={homeProjects}
+                  onProjectClick={handleOpenProject}
+                />
               </motion.div>
             )}
           </AnimatePresence>
         </div>
       </main>
-      {(isHome || isProject) && <DevDialRoot />}
     </div>
   );
 }

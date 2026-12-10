@@ -16,6 +16,7 @@
 
 import {
   useCallback,
+  useContext,
   useEffect,
   useImperativeHandle,
   useRef,
@@ -24,28 +25,16 @@ import {
   type Ref,
 } from 'react';
 import { animate, useReducedMotion } from 'motion/react';
+import { GallerySettingsContext } from './settings';
 import { useSideClick } from './use-side-click';
 import styles from './media-gallery.module.css';
 
-/** the values the owner tuned on /plush-jungle */
-const GAP = 2; // px between pictures
-const SPEED = 1.5; // trackpad swipe, 1 is the browser's own
-const SETTLE = 0.7; // seconds for the spring onto a picture
-const PULL = 60; // % of half a picture a swipe may stop short of one and still be pulled onto it
-const ZONE = 0.18; // each edge that is a click target, as a share of the width
-/** the end bounce: how far the pictures give, how long they take to get
- *  there and how long to come back */
-export interface GalleryBounce {
-  distance: number; // px
-  outMs: number;
-  backMs: number;
-}
-/** an Apple rubber band: a boundary resists and settles without overshoot, over about 0.4s */
-export const DEFAULT_BOUNCE: GalleryBounce = { distance: 32, outMs: 120, backMs: 400 };
 /** on a narrow gallery it gives no more than this share of the width */
 const BOUNCE_MAX_SHARE = 0.06;
 /** wheel events closer together than this belong to one swipe */
 const SWIPE_GAP_MS = 110;
+/** this long without a scroll, with no finger down, and the pictures have landed */
+const LANDED_MS = 120;
 
 export interface MediaGalleryHandle {
   goTo: (index: number) => void;
@@ -65,10 +54,11 @@ export interface MediaGalleryProps {
   /** the picture in view, kept by the caller so its caption can follow */
   index: number;
   onIndexChange: (index: number) => void;
+  /** the picture it has come to rest on, or has just been sent to by a click:
+   *  for what should not change under a finger */
+  onLand?: (index: number) => void;
   renderSlide: (index: number, state: SlideState) => ReactNode;
   ref?: Ref<MediaGalleryHandle>;
-  /** the end bounce, for tuning on /plush-jungle */
-  bounce?: GalleryBounce;
 }
 
 function GallerySlide({
@@ -92,13 +82,17 @@ export function MediaGallery({
   count,
   index,
   onIndexChange,
+  onLand,
   renderSlide,
   ref,
-  bounce = DEFAULT_BOUNCE,
 }: MediaGalleryProps) {
+  const { touchSnap, mouseSnap, onePerSwipe, gap, speed, settleMs, pull, zone, bounce } =
+    useContext(GallerySettingsContext);
   const { distance, outMs, backMs } = bounce;
   const scroller = useRef<HTMLDivElement>(null);
   const run = useRef<{ stop: () => void } | null>(null);
+  /** where a click has sent it, so a second click goes on from there */
+  const heading = useRef<number | null>(null);
   const reduce = useReducedMotion();
 
   const measure = useCallback(() => {
@@ -118,10 +112,32 @@ export function MediaGallery({
     [count],
   );
 
+  // a finger, a trackpad swipe, the browser's snap and our spring all show up
+  // as scrolling, so "landed" is simply: it has stopped, and nothing holds it
+  const touching = useRef(false);
+  const landing = useRef(0);
+  const land = useCallback(() => {
+    window.clearTimeout(landing.current);
+    landing.current = window.setTimeout(() => {
+      const m = measure();
+      // a glide says for itself when it is there
+      if (m && !touching.current && !run.current) onLand?.(indexAt(m));
+    }, LANDED_MS);
+  }, [measure, indexAt, onLand]);
+  useEffect(() => () => window.clearTimeout(landing.current), []);
+
   const onScroll = useCallback(() => {
     const m = measure();
-    if (m) onIndexChange(indexAt(m));
-  }, [measure, indexAt, onIndexChange]);
+    if (!m) return;
+    onIndexChange(indexAt(m));
+    land();
+  }, [measure, indexAt, onIndexChange, land]);
+
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (e.targetTouches.length) return;
+    touching.current = false;
+    land(); // let go while already still, no scroll follows
+  };
 
   // keep the counter right when the window or the picture size changes
   useEffect(() => {
@@ -148,18 +164,24 @@ export function MediaGallery({
       el.style.scrollSnapType = 'none';
       run.current = animate(el.scrollLeft, left, {
         type: 'spring',
-        duration: reduce ? 0.001 : SETTLE,
+        duration: reduce ? 0.001 : settleMs / 1000,
         bounce: 0,
         onUpdate: (v) => {
           el.scrollLeft = v;
+          // as good as there: the spring takes a while over its last pixel
+          if (Math.abs(left - v) < 2) {
+            const m = measure();
+            if (m) onLand?.(indexAt(m));
+          }
         },
         onComplete: () => {
           run.current = null;
+          heading.current = null;
           el.style.scrollSnapType = '';
         },
       });
     },
-    [reduce],
+    [reduce, settleMs, measure, indexAt, onLand],
   );
 
   /** no picture that way: give a little and spring back, as iPadOS does at
@@ -197,9 +219,12 @@ export function MediaGallery({
       // a bounce only at a real end: left between two pictures, the arrow finishes the move
       if (i < 0 && m.el.scrollLeft <= 1) return nudge(1);
       if (i > count - 1 && m.el.scrollLeft >= m.max - 1) return nudge(-1);
-      glideTo(Math.min(Math.max(i, 0) * m.step, m.max));
+      const target = Math.min(Math.max(i, 0), count - 1);
+      heading.current = target;
+      onLand?.(target); // a click has already chosen: say so at once
+      glideTo(Math.min(target * m.step, m.max));
     },
-    [measure, count, glideTo, nudge],
+    [measure, count, glideTo, nudge, onLand],
   );
 
   useImperativeHandle(ref, () => ({ goTo }), [goTo]);
@@ -219,8 +244,10 @@ export function MediaGallery({
         return;
       }
       const target = Math.min(indexAt(m) * m.step, m.max);
-      if (Math.abs(el.scrollLeft - target) <= (PULL / 100) * (m.step / 2)) glideTo(target);
-      else stopSettle();
+      if (Math.abs(el.scrollLeft - target) <= (pull / 100) * (m.step / 2)) {
+        onLand?.(indexAt(m)); // the swipe is over and its picture chosen
+        glideTo(target);
+      } else stopSettle();
     };
 
     const onWheel = (e: WheelEvent) => {
@@ -233,10 +260,11 @@ export function MediaGallery({
         active = true;
         run.current?.stop();
         run.current = null;
+        heading.current = null; // the hand has taken over
         el.style.scrollSnapType = 'none';
       }
       const dx = e.deltaMode === 1 ? e.deltaX * 16 : e.deltaX;
-      el.scrollLeft += dx * SPEED;
+      el.scrollLeft += dx * speed;
       window.clearTimeout(timer);
       timer = window.setTimeout(end, SWIPE_GAP_MS);
     };
@@ -247,12 +275,12 @@ export function MediaGallery({
       window.clearTimeout(timer);
       stopSettle();
     };
-  }, [measure, indexAt, glideTo, stopSettle]);
+  }, [measure, indexAt, glideTo, stopSettle, speed, pull, onLand]);
 
   const bind = useSideClick({
-    zone: ZONE,
-    onPrev: () => goTo(index - 1),
-    onNext: () => goTo(index + 1),
+    zone: zone / 100,
+    onPrev: () => goTo((heading.current ?? index) - 1),
+    onNext: () => goTo((heading.current ?? index) + 1),
   });
 
   return (
@@ -262,7 +290,16 @@ export function MediaGallery({
         className={styles.scroller}
         onScroll={onScroll}
         onPointerDown={stopSettle}
-        style={{ gap: GAP }}
+        onTouchStart={() => {
+          touching.current = true;
+          heading.current = null;
+        }}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={onTouchEnd}
+        data-touch-snap={touchSnap}
+        data-mouse-snap={mouseSnap}
+        data-one-per-swipe={onePerSwipe || undefined}
+        style={{ gap }}
       >
         {Array.from({ length: count }, (_, i) => (
           <GallerySlide key={i} i={i} index={index} renderSlide={renderSlide} />

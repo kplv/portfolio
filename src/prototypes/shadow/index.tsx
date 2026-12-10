@@ -2,7 +2,7 @@
 
 /* Colourful shadows for the carousel cards: three directions on one brief
    (see plans/colourful-shadow.md). Throwaway surface: rendered only on
-   /plush-jungle and reached by ProjectCarousel through its generic
+   /canvas and reached by ProjectCarousel through its generic
    renderShadow / renderFloor slots.
 
    None of them animates a shadow or a blur. They are drawn once and moved

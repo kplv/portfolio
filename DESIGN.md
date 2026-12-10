@@ -11,7 +11,7 @@ what you were about to build, the rule wins; ask before breaking it.
   <!-- 2026-11-17: "i think initial state should be a first card and when u can scroll further to rest of them"; confirmed why: "yes because reason correct" -->
 
 - **The project gallery's pictures (`MediaGallery`, direction A) are the full column wide, 4:3, with a 2px gap and 2px corners.** To make them bigger, make them taller, never wider.
-  Why: the owner tuned these on /plush-jungle and said "this is good default"; pictures keep their own aspect ratio, and taller is how they grow.
+  Why: the owner tuned these on /canvas and said "this is good default"; pictures keep their own aspect ratio, and taller is how they grow.
   <!-- 2026-11-18: "this is good default" (A: width 100, gap 2, corner radius 2); "i'd rather have them taller a bit then if they need to be bigger"; "it about width but also about preserving picture aspect ratio"; "let's remove corners from pictures actually maybe just a 2px" -->
 
 - **If the spring pager (direction C) is ever used, its pictures are 80% of the column wide with a 44px gap, so the next one peeks in.**
@@ -24,9 +24,18 @@ what you were about to build, the rule wins; ask before breaking it.
 
 ## Interaction
 
-- **While a picture loads, its own outline stands in for it, with a light sweeping across (traced by `scripts/trace-skeletons.mjs`; run it after adding a picture). When a caption changes length, what is below glides to its new place on a 0.3s spring with no bounce; the text itself does not animate.**
-  Why: the outline says what is coming and where; the glide keeps the page from jumping under the reader.
+- **While a home card's picture loads, a light pulses through the card's own text, then the picture rises a little on a spring. A project picture waits in a pulsing box. When a caption changes length, what is below glides to its new place on a 0.3s spring with no bounce; the text itself does not animate.**
+  Why: the words are there first, so they carry the wait; the glide keeps the page from jumping under the reader.
+  <!-- 2026-12-08: "for loading… do a pulse shimmer through text and once loaded… image spring into a view but just a bit"; "for pictureloading i like preset from pic" (Pulsing box); "this a good settings leave as default… use just 220" (0.22s, bounce 0.3, rise 8px, from 0.96) -->
+
+- **Nothing on a first load may wait for JavaScript to be seen: the page arrives visible and its entrance runs in CSS (`useSectionEntrance`).**
+  Why: with sections sent invisible, a slow connection showed a blank page for over six seconds.
+  <!-- 2026-12-08: "i feel like intial load takes too long" -->
   <!-- 2026-12-08: "svg mask as a skeleton i mean"; of the shimmer style, "this is good apply as default"; "move block below with animiation as well i think it'd be layout animation" -->
+
+- **A gallery's counter and caption change at once on a click; after a swipe, only once the pictures have landed.**
+  Why: a click has already chosen; a number that turns while a picture is still being dragged reports a choice not yet made.
+  <!-- 2026-12-08: "add a logic so that only rolls after finger released or image snapped"; "on click we can swap number immediatly"; the digit changes with torph's blur in 200ms: "lets do blur for now" (NumberFlow before that) -->
 
 - **A gallery caption swaps instantly, with no animation.**
   Why: it is a paragraph; animating it rearranges text that is being read.

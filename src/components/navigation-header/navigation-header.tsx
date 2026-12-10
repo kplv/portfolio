@@ -42,7 +42,9 @@ export function NavigationHeader() {
     <div className={styles.fixed} data-navigation-header>
       <motion.div
         className={`${styles.inner} ${styles.row}`}
-        initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.98 }}
+        // it only ever mounts with the page, so CSS plays its entrance
+        initial={false}
+        data-first-load
         animate={{ opacity: 1, scale: 1 }}
         transition={shouldReduceMotion ? { duration: 0 } : tokens.nav.shellSpring}
       >

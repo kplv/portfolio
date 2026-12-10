@@ -1,7 +1,7 @@
 'use client';
 
 /* Corners for the project media blocks: the same box, three ways to round it.
-   Throwaway surface, rendered only on /plush-jungle.
+   Throwaway surface, rendered only on /canvas.
 
    iOS does not use a circular corner. Its "continuous" corner leaves the
    straight edge earlier and eases into the curve, so there is no point where

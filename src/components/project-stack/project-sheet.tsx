@@ -74,7 +74,7 @@ export interface ProjectSheetProps extends Omit<HTMLMotionProps<'div'>, 'childre
   projects: Project[];
   /** The small heading above the button. */
   heading?: string;
-  /** Opens the sheet on mount (for the plush jungle). */
+  /** Opens the sheet on mount (for the canvas). */
   defaultOpen?: boolean;
   onProjectClick?: (project: Project) => void;
 }

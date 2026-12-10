@@ -1,5 +1,11 @@
 /* Agentation's button has the bottom right corner too: sit above it.
-   (Once a panel has been dragged it has no data-position, and stays put.) */
+   (Once a panel has been dragged it has no data-position, and stays put.)
+   Raised, it has that much less height, or its top leaves a short screen. */
 body .dialkit-panel[data-position='bottom-right'] {
   bottom: 72px;
+  max-height: calc(100dvh - 88px);
+}
+
+body .dialkit-panel[data-position='bottom-right'] .dialkit-panel-inner {
+  max-height: calc(100dvh - 88px);
 }

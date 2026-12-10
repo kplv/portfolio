@@ -30,9 +30,12 @@ export function CanvasFrameView({ frame, fluid = false }: { frame: Frame; fluid?
       </div>
       <figcaption data-pan>
         {frame.label}{' '}
-        <span className={styles.dim}>
-          {frame.width}×{frame.height}
-        </span>
+        {/* a size means something only for a frame held to it */}
+        {!frame.bare && (
+          <span className={styles.dim}>
+            {frame.width}×{frame.height}
+          </span>
+        )}
       </figcaption>
       {frame.controls && (
         <div className={styles.controls}>

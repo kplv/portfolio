@@ -15,15 +15,31 @@
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  /* soft, for a trackpad: the gallery's own spring settles a swipe */
+  /* what each pointer gets is set in settings.ts */
   scroll-snap-type: x proximity;
+}
+
+.scroller[data-mouse-snap='mandatory'] {
+  scroll-snap-type: x mandatory;
+}
+
+.scroller[data-mouse-snap='none'] {
+  scroll-snap-type: none;
 }
 
 /* A finger gets no such spring, and soft snapping leaves a short swipe resting
    between two pictures. On touch it always lands on one. */
 @media (pointer: coarse) {
-  .scroller {
+  .scroller[data-touch-snap='mandatory'] {
     scroll-snap-type: x mandatory;
+  }
+
+  .scroller[data-touch-snap='proximity'] {
+    scroll-snap-type: x proximity;
+  }
+
+  .scroller[data-touch-snap='none'] {
+    scroll-snap-type: none;
   }
 }
 
@@ -35,6 +51,10 @@
   flex: none;
   width: 100%;
   scroll-snap-align: start;
+}
+
+.scroller[data-one-per-swipe] .slide {
+  scroll-snap-stop: always;
 }
 
 /* Over a clickable edge the cursor is the same one the arrow buttons under

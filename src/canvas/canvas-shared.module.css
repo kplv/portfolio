@@ -109,21 +109,18 @@
   color: var(--text-primary-color);
 }
 
+/* no box around it: a component sits on the page as it would, so its variants
+   are judged without a wrapper */
 .frame {
   position: relative;
   overflow: hidden;
-  border-radius: 24px;
-  /* the site's glass surface and a hairline edge; no blur here, the frames
-     hold live shaders and the blur re-runs every frame */
-  background-color: var(--glass-bg);
-  border: 1.5px solid color-mix(in srgb, var(--text-primary-color) 12%, transparent);
   cursor: auto;
 }
 
-/* a bare frame sits on the page with no box around it */
+/* a bare component may reach past its own box, as it would on a page: smoke
+   rises above the links */
 .frame[data-bare] {
-  border: 0;
-  background: none;
+  overflow: visible;
 }
 
 /* the few settings that matter most, under a frame */

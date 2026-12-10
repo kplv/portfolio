@@ -1,1 +1,1 @@
-export { CaptionShiftDials, DevDialRoot, LoadingDials } from './dev-dials';
+export { DevDialRoot } from './dev-dials';

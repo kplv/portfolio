@@ -1,6 +1,6 @@
 'use client';
 
-/* The pan/zoom canvas view. The alternate view of /plush-jungle
+/* The pan/zoom canvas view. The alternate view of /canvas
    (`?view=canvas`, or the toolbar's Canvas button). */
 
 import { useCallback, useEffect, useRef, useState } from 'react';

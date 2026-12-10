@@ -1,0 +1,301 @@
+.root {
+  display: inline-flex;
+  align-items: center;
+  gap: 20px;
+  /* none on the left, so the name lines up with the text above it */
+  padding: 16px 24px 16px 0;
+  cursor: default;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.name {
+  font-size: var(--text-primary-size);
+  font-weight: var(--text-primary-weight);
+  line-height: var(--text-primary-line-height);
+  color: var(--text-primary-color);
+  transition: color 200ms ease;
+}
+
+.hand {
+  display: flex;
+  align-items: center;
+}
+
+.spread {
+  display: block;
+  transition: transform 300ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.spread[data-part='resume'] {
+  position: relative;
+  margin-left: -14px;
+  transform: translateY(6px) rotate(6deg);
+}
+
+.object,
+.body {
+  display: block;
+}
+
+.body {
+  position: relative;
+  transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.photo {
+  position: relative;
+  display: block;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  background: var(--glass-bg);
+  mask: url('/images/masked-avatar-mask-alpha.svg') center / contain no-repeat;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  transform: scale(1.1);
+  transition: transform 300ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.face img {
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.resume {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 48px;
+  height: 64px;
+  padding: 6px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--text-accent-color) 8%, transparent);
+  color: var(--text-accent-color);
+}
+
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.lines i {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--document-link-line);
+  transform-origin: left;
+  transition: background-color 150ms ease;
+}
+
+.label {
+  font-size: 9px;
+  line-height: 1.2;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.object[data-on] .lines i {
+  background: var(--document-link-line-active);
+}
+
+/* ── Fan: movement. The two part like a hand of cards; one lifts ── */
+
+.root[data-variant='fan'][data-over] .spread[data-part='photo'] {
+  transform: translateX(calc(var(--amount) * -0.25px)) rotate(-8deg);
+}
+
+.root[data-variant='fan'][data-over] .spread[data-part='resume'] {
+  transform: translate(calc(var(--amount) * 1px), 0) rotate(12deg);
+}
+
+.root[data-variant='fan'] .object[data-on] .body {
+  transform: translateY(-6px) scale(1.08);
+}
+
+/* ── Alive: content. Nothing travels; each does its own thing ── */
+
+.root[data-variant='alive'][data-over] .name {
+  color: var(--text-accent-color);
+}
+
+/* paused, not removed, so it stops where it is and does not jump back */
+.root[data-variant='alive'] .photo {
+  animation: turn 8s linear infinite paused;
+}
+
+.root[data-variant='alive'] .face {
+  animation: counter 8s linear infinite paused;
+}
+
+.root[data-variant='alive'][data-over] .photo,
+.root[data-variant='alive'][data-over] .face {
+  animation-play-state: running;
+}
+
+.root[data-variant='alive'] .face img {
+  transition: transform 300ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.root[data-variant='alive'] .object[data-on] .face img {
+  transform: scale(1.18);
+}
+
+.root[data-variant='alive'][data-over] .lines i {
+  animation: write 360ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.root[data-variant='alive'][data-over] .lines i:nth-child(2) {
+  animation-delay: 90ms;
+}
+
+.root[data-variant='alive'][data-over] .lines i:nth-child(3) {
+  animation-delay: 180ms;
+}
+
+.root[data-variant='alive'] .resume::after {
+  content: '↓';
+  position: absolute;
+  right: 6px;
+  bottom: 5px;
+  font-size: 11px;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 180ms ease,
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.root[data-variant='alive'] .object[data-on] .resume::after {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes counter {
+  from {
+    transform: rotate(0deg) scale(1.1);
+  }
+  to {
+    transform: rotate(-360deg) scale(1.1);
+  }
+}
+
+@keyframes write {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ── Foil: light. Each tilts to the pointer under a holographic sheen ── */
+
+.root[data-variant='foil'] .object {
+  perspective: 300px;
+}
+
+.root[data-variant='foil'] .body {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 120ms ease-out;
+}
+
+.root[data-variant='foil'] .object[data-on] .body {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1.1);
+}
+
+.root[data-variant='foil'] .photo::after,
+.root[data-variant='foil'] .resume::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      circle at var(--mx, 30%) var(--my, 30%),
+      rgb(255 255 255 / 0.9),
+      transparent 55%
+    ),
+    linear-gradient(115deg, #ff5fa2, #f5b301, #12b981, #0ea5e9, #8b5cf6);
+  mix-blend-mode: overlay;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.root[data-variant='foil'][data-over] .photo::after,
+.root[data-variant='foil'][data-over] .resume::before {
+  opacity: 0.55;
+}
+
+.root[data-variant='foil'] .object[data-on] .photo::after,
+.root[data-variant='foil'] .object[data-on] .resume::before {
+  opacity: 1;
+}
+
+/* one wobble as the pointer arrives */
+.root[data-variant='foil'][data-over] .hand {
+  animation: wobble 420ms ease-out;
+}
+
+@keyframes wobble {
+  25% {
+    transform: rotate(-3deg) scale(1.03);
+  }
+  55% {
+    transform: rotate(2deg);
+  }
+  80% {
+    transform: rotate(-1deg);
+  }
+}
+
+/* colour and light still answer; nothing travels, spins or tilts */
+@media (prefers-reduced-motion: reduce) {
+  .spread,
+  .body,
+  .face {
+    transition: none;
+  }
+
+  .root .spread[data-part='photo'] {
+    transform: none !important;
+  }
+
+  .root .spread[data-part='resume'] {
+    transform: translateY(6px) rotate(6deg) !important;
+  }
+
+  .root .body {
+    transform: none !important;
+  }
+
+  .root .photo,
+  .root .face,
+  .root .hand,
+  .root .lines i {
+    animation: none !important;
+  }
+}
+
+/* the sheen passes under the words, which must stay readable */
+.root[data-variant='foil'] .lines,
+.root[data-variant='foil'] .label {
+  position: relative;
+  z-index: 2;
+}
+
+.root[data-variant='foil'] .object[data-on] .resume::before {
+  opacity: 0.75;
+}

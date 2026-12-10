@@ -357,7 +357,8 @@ function textureFor(src: string): WebGLTexture | null {
     for (const f of faces) f.dirty = true;
     kick();
   };
-  img.src = src;
+  // Next's resized WebP: the texture is no taller than 1300, the PNG is over 2600
+  img.src = src.startsWith('/images/') ? `/_next/image?url=${encodeURIComponent(src)}&w=828&q=90` : src;
   return tex;
 }
 

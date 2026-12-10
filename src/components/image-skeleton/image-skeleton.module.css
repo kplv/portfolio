@@ -25,14 +25,22 @@
   content: '';
   position: absolute;
   inset: 0;
+  /* eased stops: a light with a hard start or middle shows as a line */
+  --light: var(--skeleton-color, currentColor);
   background: linear-gradient(
     100deg,
-    transparent 30%,
-    color-mix(in oklch, var(--skeleton-color, currentColor) 18%, transparent) 50%,
-    transparent 70%
+    transparent 5%,
+    color-mix(in oklch, var(--light) 2%, transparent) 20%,
+    color-mix(in oklch, var(--light) 7%, transparent) 33%,
+    color-mix(in oklch, var(--light) 13%, transparent) 43%,
+    color-mix(in oklch, var(--light) 16%, transparent) 50%,
+    color-mix(in oklch, var(--light) 13%, transparent) 57%,
+    color-mix(in oklch, var(--light) 7%, transparent) 67%,
+    color-mix(in oklch, var(--light) 2%, transparent) 80%,
+    transparent 95%
   );
   transform: translateX(-100%);
-  animation: sweep 1.4s linear infinite;
+  animation: sweep 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 .skeleton[data-done='true'] {

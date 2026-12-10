@@ -5,12 +5,14 @@ import { CardsHorizontallView } from '@/components/cards-horizontall-view';
 import { ROUTE_SECTION_REDUCED_MOTION_TARGET } from '@/config/page-motion';
 import { useOrderedRouteSectionVariants } from '@/hooks/use-ordered-route-section-variants';
 import styles from './about-client.module.css';
+import { useSectionEntrance } from '@/hooks/use-section-entrance';
 
 /**
  * About column (cards + copy) for use inside the shared shell.
  */
 export function AboutSectionContent() {
   const shouldReduceMotion = useReducedMotion();
+  const entrance = useSectionEntrance();
   const sectionVariants = useOrderedRouteSectionVariants();
   const reducedState = ROUTE_SECTION_REDUCED_MOTION_TARGET;
 
@@ -20,7 +22,7 @@ export function AboutSectionContent() {
         className={styles.cardsWrap}
         variants={sectionVariants}
         custom={{ enterOrder: 0, exitOrder: 1 }}
-        initial={shouldReduceMotion ? reducedState : 'hidden'}
+        {...entrance(0)}
         animate={shouldReduceMotion ? reducedState : 'show'}
         exit={shouldReduceMotion ? reducedState : 'exit'}
       >
@@ -34,7 +36,7 @@ export function AboutSectionContent() {
         className={styles.copy}
         variants={sectionVariants}
         custom={{ enterOrder: 1, exitOrder: 0 }}
-        initial={shouldReduceMotion ? reducedState : 'hidden'}
+        {...entrance(1)}
         animate={shouldReduceMotion ? reducedState : 'show'}
         exit={shouldReduceMotion ? reducedState : 'exit'}
       >

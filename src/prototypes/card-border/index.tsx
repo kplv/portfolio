@@ -2,7 +2,7 @@
 
 /* Card borders for the carousel: three directions on one brief — a 2px edge
    in a darker shade of each card's own accent, kept quiet. Throwaway surface:
-   rendered only on /plush-jungle, laid over the face by BalatroCarousel's
+   rendered only on /canvas, laid over the face by BalatroCarousel's
    `border` slot. Drawn once and moved by the ring's own transforms. */
 
 import { useMemo, type CSSProperties } from 'react';

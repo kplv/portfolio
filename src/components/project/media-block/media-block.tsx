@@ -5,11 +5,7 @@ import Image from 'next/image';
 import { useReducedMotion } from 'motion/react';
 import type { MediaBlock } from '@/data/projects';
 import { ImageSkeleton, LoadingContext, useReveal } from '@/components/image-skeleton';
-import {
-  MediaGallery,
-  type GalleryBounce,
-  type MediaGalleryHandle,
-} from '@/components/project/media-gallery';
+import { MediaGallery, type MediaGalleryHandle } from '@/components/project/media-gallery';
 import { MediaLabel } from '@/components/project/media-label';
 import styles from './media-block.module.css';
 
@@ -21,9 +17,10 @@ export interface ProjectMediaBlockProps {
   accent: string;
   /** Single color for borders / color-mix (last gradient stop when accent is a gradient). */
   accentSolid: string;
-  /** The gallery's end bounce, for tuning on /plush-jungle. */
-  bounce?: GalleryBounce;
 }
+
+/** how wide a project page draws a picture */
+export const PROJECT_PICTURE_SIZES = '(max-width: 900px) 100vw, (max-width: 1280px) 65vw, 1024px';
 
 function useInView(ref: React.RefObject<HTMLElement | null>) {
   const [inView, setInView] = useState(false);
@@ -63,9 +60,8 @@ function ProjectImage({ src, alt, cover }: { src: string; alt: string; cover?: b
           src={src}
           alt={alt}
           fill
-          sizes="(max-width: 428px) 100vw, 50vw"
+          sizes={PROJECT_PICTURE_SIZES}
           quality={90}
-          unoptimized
           className={styles.media}
           data-loaded={shown}
           data-cover={cover || undefined}
@@ -162,28 +158,31 @@ export function ProjectMediaBlock({
   media,
   accent,
   accentSolid,
-  bounce,
 }: ProjectMediaBlockProps) {
   const items = media ? (Array.isArray(media) ? media : [media]) : [];
   const isGallery = items.length > 1;
   const total = items.length;
   const [index, setIndex] = useState(0);
+  // the counter and caption turn once the pictures have landed, or at once on a click
+  const [landed, setLanded] = useState(0);
   const gallery = useRef<MediaGalleryHandle>(null);
 
   useEffect(() => {
     setIndex(0);
+    setLanded(0);
   }, [media]);
 
   const active = items[index];
-  const caption = active?.label ?? text;
+  const caption = items[landed]?.label ?? text;
   const showMediaLabel = isGallery || Boolean(caption);
 
   const galleryHandlers = isGallery
     ? {
-        current: index + 1,
+        current: landed + 1,
         total,
-        onPrev: () => gallery.current?.goTo(index - 1),
-        onNext: () => gallery.current?.goTo(index + 1),
+        // one on from the number on show
+        onPrev: () => gallery.current?.goTo(landed - 1),
+        onNext: () => gallery.current?.goTo(landed + 1),
       }
     : {};
 
@@ -191,10 +190,10 @@ export function ProjectMediaBlock({
     <MediaGallery
       key={items.map((m) => m.src).join('|')}
       ref={gallery}
-      bounce={bounce}
       count={total}
       index={index}
       onIndexChange={setIndex}
+      onLand={setLanded}
       renderSlide={(i, state) => {
         const item = items[i];
         // an image stays once it has been seen; a video is dropped when it falls away

@@ -21,9 +21,10 @@ export function ProjectList({
       {...motionProps}
       className={[styles.container, className].filter(Boolean).join(' ')}
     >
-      {projects.map((project) => (
+      {projects.map((project, i) => (
         <ProjectCard
           key={project.id}
+          eager={i < 2}
           project={project}
           onProjectClick={onProjectClick}
         />

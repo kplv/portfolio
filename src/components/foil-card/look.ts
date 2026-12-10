@@ -1,8 +1,8 @@
 import type { EditionParams } from './face-canvas';
 
-/** Plate + light as tuned by hand in the plush jungle: a foil plate at rest,
+/** Plate + light as tuned by hand in the canvas: a foil plate at rest,
  *  holographic light only under the pointer. One source for the home page and
- *  the plush jungle. */
+ *  the canvas. */
 export const PLATE_LOOK: Omit<EditionParams, 'edition' | 'phoneW' | 'phoneX' | 'phoneY'> = {
   cell: 3,
   intensity: 0.8,

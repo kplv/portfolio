@@ -9,14 +9,19 @@ span:has(> .slot) {
   background-image: none;
 }
 
+/* the symbols carry the colour: the icon beside them stays as it was, where a
+   plain link's would turn to its own gradient */
+a:has(.slot):hover,
+a:has(.slot):active,
+a:has(.slot):focus-visible {
+  --icon-fill: var(--text-primary-color);
+}
+
 /* holds the width and is the link's accessible name; the stage is what shows */
 .sizer {
   opacity: 0;
 }
 
-/* A solid fill: per-letter motion cannot carry a gradient clipped to text, and
-   emoji should not take one. The accent's own end colour, so the hover looks
-   the same. */
 .stage {
   position: absolute;
   inset: 0 auto 0 0;
@@ -38,42 +43,100 @@ a:focus-visible .stage {
   color: var(--mint-500);
 }
 
-.row {
+/* one gradient across the word, handed to each letter with its own offset */
+.stage [data-paint] {
+  background-image: var(--fill);
+  background-size: var(--span) 100%;
+  background-position: var(--x) 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Foil on emoji. Safari draws them solid whatever the text's alpha, so they
+   cannot be thinned to let a colour through from behind: the colour goes on
+   top, in a copy of them, once the morph has landed. */
+.foil {
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-}
-
-/* the list brings the home page's bottom padding; centre the links alone */
-.row nav {
-  align-self: center;
-  padding: 0;
-}
-
-/* a tail needs room past the name: the home page's 24px is not enough for an emoji */
-.row[data-direction='tail'] nav {
-  gap: 40px;
-}
-
-.sampler {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  align-content: center;
-  justify-items: start;
-  gap: 40px 24px;
-  padding: 32px 48px;
-}
-
-.sample {
+  inset: 0 auto 0 0;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  opacity: 0.55;
+  pointer-events: none;
+  animation: foil-in 180ms ease var(--morph-ms) backwards;
 }
 
-.name {
-  font-size: var(--text-tertiary-size);
-  color: color-mix(in srgb, var(--text-primary-color) 60%, transparent);
+.foil > span {
+  --x: 0px;
+  background-image: var(--fill);
+  background-size: var(--span) 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@keyframes foil-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* the gradient ends on its first colour, so one width of drift loops cleanly */
+.stage[data-flow] [data-paint],
+.stage[data-flow] .foil > span {
+  animation: flow var(--flow-ms, 6500ms) linear infinite;
+}
+
+@keyframes flow {
+  from {
+    background-position: var(--x) 0;
+  }
+  to {
+    background-position: calc(var(--x) + var(--span)) 0;
+  }
+}
+
+/* the highlight: a plate of the colour behind the symbols; motion/react fills
+   it in on hover */
+.stage {
+  isolation: isolate;
+}
+
+.plate {
+  position: absolute;
+  inset: 0 -8px;
+  z-index: -1;
+  border-radius: 8px;
+  background-image: var(--fill);
+  background-size: 200% 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stage[data-flow] .plate {
+  animation: band var(--flow-ms, 6500ms) linear infinite;
+}
+
+@keyframes band {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage[data-flow] [data-paint],
+  .stage[data-flow] .foil > span,
+  .stage[data-flow] .plate {
+    animation: none;
+  }
+}
+
+/* spaced apart: a hovered name is wider than the name it stands in for */
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  justify-items: start;
+  gap: 32px 24px;
+  /* room above and below for the highlight band */
+  padding: 12px 8px;
 }

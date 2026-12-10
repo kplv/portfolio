@@ -10,8 +10,6 @@ export type CanvasMode = 'page' | 'canvas';
 export interface CanvasChrome {
   view: CanvasMode;
   onView: (v: CanvasMode) => void;
-  dials: boolean;
-  onDials: () => void;
 }
 
 /** The top bar both views share. It is the site's own: the same Go Back
@@ -30,7 +28,7 @@ export function CanvasBar({
       <div className={styles.navRow}>
         <div className={styles.navLeft}>
           <BackButton presence={false} onClick={() => router.push('/')} />
-          <span className={styles.navTitle}>Plush jungle</span>
+          <span className={styles.navTitle}>Canvas</span>
         </div>
         <div className={styles.navTools}>
           {children}
@@ -38,7 +36,6 @@ export function CanvasBar({
             label={chrome.view === 'page' ? 'Canvas' : 'Page'}
             onClick={() => chrome.onView(chrome.view === 'page' ? 'canvas' : 'page')}
           />
-          <Button label="Dials" pressed={chrome.dials} onClick={chrome.onDials} />
           <Button themeSwitch />
         </div>
       </div>

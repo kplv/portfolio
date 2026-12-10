@@ -4,7 +4,24 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 
 export type LoadingStyle = 'silhouette' | 'shimmer' | 'pulse' | 'none';
 
+/** what a home card shows while its picture is on the way */
+export type CardLoading = 'text' | 'outline' | 'both' | 'none';
+
+/** how a card's picture comes in once it is there: a little rise on a spring */
+export interface Arrive {
+  ms: number;
+  bounce: number;
+  rise: number; // px it comes up
+  from: number; // scale it starts at
+}
+
+export const DEFAULT_ARRIVE: Arrive = { ms: 220, bounce: 0.3, rise: 8, from: 0.96 };
+
 export interface Loading {
+  card: CardLoading;
+  arrive: Arrive;
+  /** one pass of the light through a card's text, ms */
+  textMs: number;
   style: LoadingStyle;
   /** keep the skeleton up even once the picture is there, to look at it */
   hold: boolean;
@@ -14,9 +31,17 @@ export interface Loading {
   run: number;
 }
 
-export const DEFAULT_LOADING: Loading = { style: 'shimmer', hold: false, delay: 0, run: 0 };
+export const DEFAULT_LOADING: Loading = {
+  card: 'text',
+  arrive: DEFAULT_ARRIVE,
+  textMs: 1600,
+  style: 'pulse',
+  hold: false,
+  delay: 0,
+  run: 0,
+};
 
-/** lets the dev-only dials, and /plush-jungle, change how pictures load */
+/** one place to change how pictures load, for part of a page or all of it */
 export const LoadingContext = createContext<Loading>(DEFAULT_LOADING);
 
 /** a replay with no delay set still has to be seen */

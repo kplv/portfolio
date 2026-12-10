@@ -30,7 +30,7 @@ const carouselDialConfig = {
   titleGap: [24, -40, 60],
 } satisfies DialConfig;
 
-/** As tuned by hand in the plush jungle. */
+/** As tuned by hand in the canvas. */
 const carouselDefaults = {
   float: 16,
   sink: 50,
@@ -74,7 +74,7 @@ export interface ProjectCarouselProps extends Omit<HTMLMotionProps<'div'>, 'chil
   /** Overrides the dial's spin (seconds per turn) — for fixed board states. */
   spin?: number;
   /** Register the DialKit panels for this instance. Off by default: the
-   *  panels only mount on /plush-jungle, and one tuned instance per board is enough. */
+   *  panels only mount on /canvas, and one tuned instance per board is enough. */
   tunable?: boolean;
   onActiveChange?: (project: Project) => void;
   onProjectClick?: (project: Project) => void;

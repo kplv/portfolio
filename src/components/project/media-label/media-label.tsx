@@ -9,6 +9,7 @@ import {
   isCssGradient,
 } from '@/data/projects';
 import { CaptionBox } from './caption-box';
+import { Counter } from './counter';
 import styles from './media-label.module.css';
 
 const arrowButtonVariants = {
@@ -109,7 +110,7 @@ export function MediaLabel({
                 style={counterTextStyle}
                 aria-hidden
               >
-                {current}
+                <Counter value={current} />
                 <span className={styles.counterDim}> / {total}</span>
               </span>
             </div>

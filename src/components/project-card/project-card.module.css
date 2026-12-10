@@ -56,7 +56,7 @@
 .body {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 20px;
   justify-content: space-between;
   align-items: flex-start;
 }
@@ -173,16 +173,71 @@
   align-items: center;
 }
 
+.arrive {
+  position: absolute;
+  inset: 0;
+}
+
 .imageFrame .image {
   position: absolute;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  transition: opacity 200ms ease;
 }
 
-.imageFrame .image[data-loaded='false'] {
-  opacity: 0;
+/* While the picture is on its way a light pulses through the card's own words.
+   A mask, so it works on the accent gradient and the grey text alike. */
+.projectTitle[data-waiting='true'] {
+  -webkit-mask-image: linear-gradient(
+    100deg,
+    rgb(0 0 0 / 0.35) 30%,
+    rgb(0 0 0 / 0.55) 40%,
+    #000 50%,
+    rgb(0 0 0 / 0.55) 60%,
+    rgb(0 0 0 / 0.35) 70%
+  );
+  mask-image: linear-gradient(
+    100deg,
+    rgb(0 0 0 / 0.35) 30%,
+    rgb(0 0 0 / 0.55) 40%,
+    #000 50%,
+    rgb(0 0 0 / 0.55) 60%,
+    rgb(0 0 0 / 0.35) 70%
+  );
+  -webkit-mask-size: 300% 100%;
+  mask-size: 300% 100%;
+  animation: textLight var(--shimmer-ms, 1600ms) linear infinite;
+}
+
+/* the words come up to full strength rather than jump to it */
+.projectTitle[data-waiting='false'] {
+  animation: textSettle 400ms ease;
+}
+
+@keyframes textLight {
+  from {
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+  }
+  to {
+    -webkit-mask-position: 0% 0;
+    mask-position: 0% 0;
+  }
+}
+
+@keyframes textSettle {
+  from {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .projectTitle[data-waiting='true'] {
+    -webkit-mask-image: none;
+    mask-image: none;
+    opacity: 0.55;
+    animation: none;
+  }
 }
 
 /* Touch device styles - always show images (opacity only; transform allowed for tap scale) */
@@ -201,11 +256,6 @@
   .name {
     font-size: 28px;
     padding-right: 0;
-  }
-
-  .body {
-    flex-direction: column;
-    gap: 28px;
   }
 
   .description {

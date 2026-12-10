@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import "./globals.css";
-import { Agentation } from "agentation";
+import { DevFeedback } from "@/components/dev-feedback";
 import { Providers } from "./providers";
 import { abcFavorit, hagrid } from "./fonts";
 import { GlobalShaderBackground } from "@/components/global-shader-background";
@@ -31,9 +31,7 @@ export default function RootLayout({
           <NavigationHeader />
           {children}
         </Providers>
-        {process.env.NODE_ENV === "development" && (
-          <Agentation endpoint="http://localhost:4747" />
-        )}
+        <DevFeedback />
       </body>
     </html>
   );

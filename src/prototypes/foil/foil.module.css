@@ -1,6 +1,6 @@
 /* Foil prototypes — three directions for the same Ostrom thumbnail on a
    carousel card. Throwaway surface: lives under src/prototypes, renders
-   only on /plush-jungle, and is deleted once one direction is promoted. */
+   only on /canvas, and is deleted once one direction is promoted. */
 
 .face {
   position: absolute;
