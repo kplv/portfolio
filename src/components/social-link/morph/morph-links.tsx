@@ -90,6 +90,8 @@ export interface MorphSettings {
   /** where a surprise's emoji come from: the hovered link's own themes, or
    *  any emoji pack */
   surpriseFrom?: 'link' | 'any';
+  /** surprises each link has per visit */
+  surpriseLimit?: number;
 }
 
 
@@ -115,6 +117,7 @@ export function settingsFrom(v: LinksValues): MorphSettings {
     gap: v.room.gap === 32 ? undefined : v.room.gap,
     surprise: v.emojiChance,
     surpriseFrom: v.emojiFrom === 'Any pack' ? 'any' : 'link',
+    surpriseLimit: v.emojiTimes,
   };
 }
 
@@ -140,6 +143,7 @@ export function MorphLinks({
   growEase,
   surprise,
   surpriseFrom = 'link',
+  surpriseLimit,
 }: MorphSettings) {
   const fills = useMemo(
     () => COLOURS.filter((_, i) => colours & (1 << i)).map((c) => c.fill),
@@ -173,6 +177,7 @@ export function MorphLinks({
               growEase={growEase}
               surprise={surprise}
               surprisePacks={surpriseFrom === 'link' ? LINK_PACKS[key] : undefined}
+              surpriseLimit={surpriseLimit}
             />
           }
         />

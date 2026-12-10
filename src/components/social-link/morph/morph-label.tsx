@@ -69,6 +69,9 @@ export interface MorphLabelProps {
   surprise?: number;
   /** the packs a surprise draws from; any emoji pack if not given */
   surprisePacks?: SignSet[];
+  /** how many surprises it has in it, from when it mounts (a visit to the
+   *  page); none after that, so it stays a surprise */
+  surpriseLimit?: number;
   /** how long the widening takes, ms; the morph's duration if not given */
   growMs?: number;
   /** its easing, any CSS timing function */
@@ -131,6 +134,7 @@ export function MorphLabel({
   grow = false,
   surprise = 0,
   surprisePacks,
+  surpriseLimit = Infinity,
   growMs,
   growEase,
 }: MorphLabelProps) {
@@ -145,6 +149,7 @@ export function MorphLabel({
   const count = Array.from(name).length;
   // this hover drew emoji in place of the signs: they keep their own colours
   const [surprised, setSurprised] = useState(false);
+  const surprises = useRef(0);
   // a surprise comes and goes in smoke
   const how = surprised ? SURPRISE_MORPH : morph;
   const hovered = drawn ?? (held ? drawFixed(signs, count, count) : null);
@@ -163,7 +168,8 @@ export function MorphLabel({
     const enter = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
       if (media && !window.matchMedia(media).matches) return;
-      const lucky = Math.random() < surprise;
+      const lucky = surprises.current < surpriseLimit && Math.random() < surprise;
+      if (lucky) surprises.current += 1;
       const next = lucky ? drawSurprise(surprisePacks) : draw(signs, count);
       setPicked(fills.length ? fills[Math.floor(Math.random() * fills.length)] : null);
       // in one render: torph takes the new preset before it changes the text,
@@ -178,7 +184,7 @@ export function MorphLabel({
       link.removeEventListener('pointerenter', enter);
       link.removeEventListener('pointerleave', leave);
     };
-  }, [signs, count, fills, media, surprise, surprisePacks]);
+  }, [signs, count, fills, media, surprise, surprisePacks, surpriseLimit]);
 
   useLayoutEffect(() => {
     const el = stage.current;

@@ -109,6 +109,14 @@ export const textChange: CanvasEntry = {
           value: Math.round(HOME_VALUES.emojiChance * 100),
         },
         {
+          key: 'emojiTimes',
+          label: 'Emoji times per link',
+          min: 1,
+          max: 10,
+          step: 1,
+          value: HOME_VALUES.emojiTimes,
+        },
+        {
           kind: 'select',
           key: 'emojiFrom',
           label: 'Emoji from',
@@ -156,6 +164,7 @@ export const textChange: CanvasEntry = {
             held={v.held === 1}
           surprise={v.surprise / 100}
           surpriseFrom={v.emojiFrom === 1 ? 'any' : 'link'}
+          surpriseLimit={v.emojiTimes}
             grow={v.grow === 1}
             growMs={v.growMs}
             growEase={GROW_EASES[v.growEase].value}
