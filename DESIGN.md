@@ -72,3 +72,8 @@ what you were about to build, the rule wins; ask before breaking it.
 ## End of a project
 
 - The two cards wait until the section's top is a tenth of the way up the screen, then come in together, one after the other (140ms apart, 875ms each: 1.75 times the home page's pace, since they are seen once at the end of a read). Same on a phone. No movement under reduced motion.
+
+## Go Back
+
+- On a project the glass is tinted by the project's colour and the arrow takes its gradient. The words take the colour too, darkened on the light page (72% colour, rest black) and lightened on the dark one (55% colour, rest white), never the raw gradient, which drops to 1.8:1 on some projects. Every project reads at 5:1 or more in both themes (measured 10 December 2026); the focus ring uses the same colour.
+- A focused home link turns mint: `--mint-700` on the light page, `--mint-500` on the dark one (5.4 and 5.8:1).

@@ -146,12 +146,20 @@
   background: var(--back-fill);
 }
 
+.goBack[data-accent] {
+  /* the words: the project's colour darkened on the light page and lightened
+     on the dark one (black and white have no hue, so it stays the project's),
+     so they read at 4.5:1 on every project; its gradient stops alone go down
+     to 1.8:1 */
+  --back-ink: color-mix(in oklch, var(--back-tint) 72%, black);
+}
+
+:global([data-theme='dark']) .goBack[data-accent] {
+  --back-ink: color-mix(in oklch, var(--back-tint) 55%, white);
+}
+
 .goBack[data-accent] .goBackLabel {
-  background: var(--back-fill);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
+  color: var(--back-ink);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -165,7 +173,7 @@
 }
 
 .goBack[data-accent]:focus-visible {
-  outline-color: var(--back-tint);
+  outline-color: var(--back-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {

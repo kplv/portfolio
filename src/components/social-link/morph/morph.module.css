@@ -96,7 +96,12 @@ a[data-morph-flow] .iconPaint {
 }
 
 a:active .stage,
+/* a darker mint on the light page, so the focused name keeps 4.5:1 */
 a:focus-visible .stage {
+  color: var(--mint-700);
+}
+
+:global([data-theme='dark']) a:focus-visible .stage {
   color: var(--mint-500);
 }
 
