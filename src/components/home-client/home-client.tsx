@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useCallback, useMemo } from 'react';
+import { useEffect, useCallback, useLayoutEffect, useMemo } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { usePathname, useRouter } from 'next/navigation';
 import { AboutSectionContent } from '@/components/about-client/about-client';
@@ -37,6 +37,24 @@ const MotionIntroText = motion(IntroText);
 const MotionSocialLinkList = motion(SocialLinkList);
 const MotionProjectList = motion(ProjectList);
 
+/* where the home page was scrolled to when a project was opened from it */
+let homeScroll: number | null = null;
+
+/** Puts the home page back where it was left, on its way back from a project
+ *  (Go Back, Escape or the browser's back). Mounted with the home view. */
+function RestoreHomeScroll() {
+  useLayoutEffect(() => {
+    if (homeScroll == null) return;
+    const y = homeScroll;
+    homeScroll = null;
+    window.scrollTo(0, y);
+    // again once the router has finished its own scroll handling
+    const frame = requestAnimationFrame(() => window.scrollTo(0, y));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return null;
+}
+
 export function HomeClient({ projects, className }: HomeClientProps) {
   const shouldReduceMotion = useReducedMotion();
   const entrance = useSectionEntrance();
@@ -63,13 +81,14 @@ export function HomeClient({ projects, className }: HomeClientProps) {
 
   const handleOpenProject = useCallback(
     (project: Project) => {
+      homeScroll = window.scrollY;
       router.push(`/${project.slug}`);
     },
     [router],
   );
 
   const handleCloseProject = useCallback(() => {
-    router.replace('/');
+    router.replace('/', { scroll: false });
   }, [router]);
 
   useEffect(() => {
@@ -115,6 +134,7 @@ export function HomeClient({ projects, className }: HomeClientProps) {
               </motion.div>
             ) : (
               <motion.div key="home" style={{ display: 'contents' }}>
+                <RestoreHomeScroll />
                 <MotionIntroText
                   variants={homeSectionVariants}
                   custom={{ enterOrder: 0, exitOrder: 2 }}
@@ -149,10 +169,12 @@ export function HomeClient({ projects, className }: HomeClientProps) {
                 <MotionProjectList
                   variants={homeSectionVariants}
                   custom={{ enterOrder: 2, exitOrder: 0 }}
-                  {...entrance(2)}
+                  // its cards come in one after another on their own (`--card-order`)
+                  initial={false}
                   animate={shouldReduceMotion ? reducedState : 'show'}
                   exit={shouldReduceMotion ? reducedState : 'exit'}
                   projects={homeProjects}
+                  align="center"
                   onProjectClick={handleOpenProject}
                 />
               </motion.div>

@@ -2,9 +2,7 @@
 
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { foilCardSlots } from '@/components/foil-card';
-import { ProjectCarousel } from '@/components/project-carousel';
-import { ProjectCaption } from '@/components/project-stack';
+import { ProjectList } from '@/components/project-list';
 import { getRelatedProjects, type Project } from '@/data/projects';
 import styles from './next-projects.module.css';
 
@@ -15,11 +13,8 @@ export interface NextProjectsProps {
   onProjectClick?: (project: Project) => void;
 }
 
-/** The end of a case: the other projects, as the same floating cards the home
- *  page shows (the foil face, the Bleed shadow, the drift, the press), with the
- *  home page's line under them: the name in its colour and what it was. It is
- *  the home carousel itself, given the projects that are not this one. Two cards on a ring of three places, so one is in front and
- *  one stands beside it, and the ring stops at the ends. */
+/** The end of a case: the other projects, as the home page's cards, one per
+ *  row across the column, with their words centred under the pictures, as on the home page. */
 export function NextProjects({ project, onProjectClick }: NextProjectsProps) {
   const router = useRouter();
   const related = useMemo(() => getRelatedProjects(project, 2), [project]);
@@ -27,14 +22,10 @@ export function NextProjects({ project, onProjectClick }: NextProjectsProps) {
 
   return (
     <section className={styles.root} aria-label="More projects">
-      <ProjectCarousel
-        className={styles.ring}
+      <ProjectList
+        className={styles.list}
         projects={related}
-        slots={3}
-        {...foilCardSlots}
-        renderTitle={(list, i) => (
-          <ProjectCaption projects={list} activeIndex={i} className={styles.caption} />
-        )}
+        align="center"
         onProjectClick={onProjectClick ?? ((p) => router.push(`/${p.slug}`))}
       />
     </section>

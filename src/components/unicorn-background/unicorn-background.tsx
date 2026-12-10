@@ -204,7 +204,9 @@ export function UnicornBackground({
 
   return (
     <>
-      <Script src={UNICORN_SDK_URL} strategy="afterInteractive" onLoad={initScene} />
+      {/* after the page has loaded and gone idle: parsing the scene takes the main
+          thread for over 100ms on a phone, and must not land on the cards' arrival */}
+      <Script src={UNICORN_SDK_URL} strategy="lazyOnload" onLoad={initScene} />
       <div ref={wrapperRef} className={styles.wrapper} style={{ opacity: visibleOpacity }}>
         <div
           id={containerId}

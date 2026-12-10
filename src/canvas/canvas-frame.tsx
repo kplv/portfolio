@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from 'react';
 import type { CanvasFrame as Frame } from './registry';
+import { Checklist } from './checklist';
 import { Select } from './select';
 import { Stepper } from './stepper';
 import { Switch } from './switch';
@@ -40,7 +41,15 @@ export function CanvasFrameView({ frame, fluid = false }: { frame: Frame; fluid?
       {frame.controls && (
         <div className={styles.controls}>
           {frame.controls.map((c) =>
-            c.kind === 'select' ? (
+            c.kind === 'checklist' ? (
+              <Checklist
+                key={c.key}
+                label={c.label}
+                options={c.options ?? []}
+                value={values[c.key]}
+                onChange={(v) => setValues((s) => ({ ...s, [c.key]: v }))}
+              />
+            ) : c.kind === 'select' ? (
               <Select
                 key={c.key}
                 label={c.label}

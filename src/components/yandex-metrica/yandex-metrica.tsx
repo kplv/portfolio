@@ -31,7 +31,8 @@ export function YandexMetrica() {
     <>
       <Script
         id="yandex-metrica"
-        strategy="afterInteractive"
+        // after the page has loaded and gone idle: it must not compete with the first paint
+        strategy="lazyOnload"
         dangerouslySetInnerHTML={{
           __html: `
             (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};

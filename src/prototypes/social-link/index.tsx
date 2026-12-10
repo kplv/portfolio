@@ -3,6 +3,7 @@
 /* Prototype: a social link whose name morphs into symbols on hover (torph 0.2).
    Shown on /canvas only; once approved it moves to src/components and this goes. */
 
+import { useMemo } from 'react';
 import { ArenaIcon } from '@/components/icons/arena-icon';
 import { LinkedInIcon } from '@/components/icons/linkedin-icon';
 import { SocialLink } from '@/components/social-link/social-link';
@@ -36,7 +37,7 @@ const LINKS: { key: LinkKey; name: string; href: string; icon?: React.ReactNode 
 export function MorphLinks({
   morph,
   signs,
-  colour,
+  colours,
   duration,
   flow,
   flowMs,
@@ -49,8 +50,8 @@ export function MorphLinks({
   morph: number;
   /** index into SIGNS */
   signs: number;
-  /** index into COLOURS */
-  colour: number;
+  /** the COLOURS a hover may take, as bits: bit i is COLOURS[i] */
+  colours: number;
   duration: number;
   flow: boolean;
   flowMs: number;
@@ -59,6 +60,10 @@ export function MorphLinks({
   spring: HighlightSpring;
   held: boolean;
 }) {
+  const fills = useMemo(
+    () => COLOURS.filter((_, i) => colours & (1 << i)).map((c) => c.fill),
+    [colours],
+  );
   return (
     // a click would leave the canvas, so it does nothing here
     <div className={styles.row} onClickCapture={(e) => e.preventDefault()}>
@@ -73,7 +78,7 @@ export function MorphLinks({
               signs={setFor(signs, key)}
               morph={MORPHS[morph]}
               duration={duration}
-              fill={COLOURS[colour].fill}
+              fills={fills}
               flow={flow}
               flowMs={flowMs}
               mask={mask}

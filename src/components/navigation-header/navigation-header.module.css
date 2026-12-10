@@ -27,6 +27,11 @@
   display: flex;
   flex: 1;
   align-items: center;
+  /* adds no height: the row stays as tall as the theme switch on every page,
+     so the switch does not move when Go Back (5px taller) comes and goes; Go Back
+     centres on the switch's middle instead */
+  height: 0;
+  align-self: center;
   justify-content: flex-start;
   min-width: 0;
 }
@@ -119,6 +124,48 @@
 .goBackLabel {
   position: relative;
   color: var(--text-primary-color);
+}
+
+/* On a project: the arrow and the words in its colour, as its card's name is,
+   and the glass tinted by it, still mostly the grey of the page. */
+.goBack[data-accent] {
+  --back-glass: 6%;
+  --back-glass-hover: 12%;
+  background-color: color-mix(in oklch, var(--back-tint) var(--back-glass), var(--glass-base));
+  transition:
+    background-color 150ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    border-color 150ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+:global([data-theme='dark']) .goBack[data-accent] {
+  --back-glass: 10%;
+  --back-glass-hover: 18%;
+}
+
+.goBack[data-accent] .goBackIcon {
+  background: var(--back-fill);
+}
+
+.goBack[data-accent] .goBackLabel {
+  background: var(--back-fill);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .goBack[data-accent]:hover {
+    background-color: color-mix(in oklch, var(--back-tint) var(--back-glass-hover), var(--glass-base));
+  }
+}
+
+.goBack[data-accent]:active {
+  background-color: color-mix(in oklch, var(--back-tint) var(--back-glass-hover), var(--glass-base));
+}
+
+.goBack[data-accent]:focus-visible {
+  outline-color: var(--back-tint);
 }
 
 @media (prefers-reduced-motion: reduce) {

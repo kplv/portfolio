@@ -18,9 +18,10 @@ what you were about to build, the rule wins; ask before breaking it.
   Why: the owner's tuned values for C.
   <!-- 2026-11-17: "i like setting from a second one" (width 80, gap 44, side pictures 0.6, bounce 0.15, click edge 25) -->
 
-- **A project page ends with the other projects as the home page's floating cards: the same cards, the same name under them, the same floating behaviour (it is the home carousel, `NextProjects`).** Two cards: the next two visible projects in carousel order, never this one and never a hidden one.
+- **A project page ends with the other projects as the home page's grid cards (`NextProjects` → `ProjectList`), one per row at the column's full width. On the home page and here, a card's name and description are centred under its picture.** Two cards: the next two visible projects in home order, never this one and never a hidden one.
   Why: the owner wants the ending to read as the home page's cards, not a new kind of card.
   <!-- 2026-11-19: "at the end of case there are two floating cards ... trade and sber"; "same cards and same header below same behevaiour floating wise" -->
+  <!-- 2026-12-10: replaced by the home cards: "and the end of project can we show from home page but perhaps align centrally this time instead of showing this cards"; "project cards should take full width in a project" -->
 
 ## Interaction
 

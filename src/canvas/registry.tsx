@@ -5,14 +5,17 @@
    /canvas is where it gets judged. Dev only: the route 404s in production. */
 
 import type { ReactNode } from 'react';
+import { backButton } from './back-button';
 import { mediaLabel } from './media-label';
 import { nameCards } from './name-cards';
+import { nextProjects } from './next-projects';
 import { textChange } from './text-change';
 
 export interface CanvasControl {
   /** `switch` is an on/off (value 0 or 1), `select` picks one of `options`
-   *  (value is its index); the default is a stepper */
-  kind?: 'switch' | 'select';
+   *  (value is its index), `checklist` picks any of them (value is a bitmask,
+   *  bit i for options[i]); the default is a stepper */
+  kind?: 'switch' | 'select' | 'checklist';
   options?: string[];
   key: string;
   label: string;
@@ -42,4 +45,4 @@ export interface CanvasEntry {
   frames: CanvasFrame[];
 }
 
-export const canvasEntries: CanvasEntry[] = [textChange, nameCards, mediaLabel];
+export const canvasEntries: CanvasEntry[] = [textChange, nameCards, mediaLabel, nextProjects, backButton];

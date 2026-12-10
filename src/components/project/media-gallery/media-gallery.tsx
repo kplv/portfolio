@@ -238,6 +238,8 @@ export function MediaGallery({
 
     const end = () => {
       active = false;
+      // an arrow or edge click since the swipe has chosen a picture: leave its glide be
+      if (heading.current != null) return;
       const m = measure();
       if (!m) {
         stopSettle();
@@ -289,7 +291,11 @@ export function MediaGallery({
         ref={scroller}
         className={styles.scroller}
         onScroll={onScroll}
-        onPointerDown={stopSettle}
+        // a finger or pen takes hold of the pictures; a mouse press cannot move
+        // them, so it leaves a glide to finish where it was going
+        onPointerDown={(e) => {
+          if (e.pointerType !== 'mouse') stopSettle();
+        }}
         onTouchStart={() => {
           touching.current = true;
           heading.current = null;

@@ -58,7 +58,7 @@ const MASKS = [
 export const textChange: CanvasEntry = {
   id: 'text-change',
   title: 'Prototype — text change on hover',
-  note: 'Hover a link: its name morphs into random symbols, one for each character (Are.na gets six), new every time, and back when you leave. Torph preset sets how it changes. Related is a pack that fits each link; Combos are Helldivers stratagem codes. Colour runs across the symbols; emoji take it through their shape (Emoji mask), except on Accent. Mouse and pen only. Clicks do nothing here.',
+  note: 'Hover a link: its name morphs into random symbols, one for each character (Are.na gets six), new every time, and back when you leave. Torph preset sets how it changes. Related is a pack that fits each link; Combos are Helldivers stratagem codes. Each hover takes one of the checked colours at random, run across the symbols; emoji take it through their shape (Emoji mask), except on Accent. Mouse and pen only. Clicks do nothing here.',
   frames: [
     {
       label: 'Hover each link',
@@ -68,7 +68,17 @@ export const textChange: CanvasEntry = {
       controls: [
         pick('morph', 'Torph preset', MORPHS, 'Glitch'),
         pick('signs', 'Signs', SIGNS, 'Combos'),
-        pick('colour', 'Colour', COLOURS, 'Negative'),
+        {
+          kind: 'checklist',
+          key: 'colours',
+          label: 'Colours, one per hover',
+          options: COLOURS.map((c) => c.name),
+          // every edition but the plain accent
+          value: ((1 << COLOURS.length) - 1) & ~1,
+          min: 0,
+          max: (1 << COLOURS.length) - 1,
+          step: 1,
+        },
         { key: 'duration', label: 'Morph (ms)', min: 100, max: 1200, step: 20, value: 180 },
         onOff('flow', 'Flowing colour', 1),
         pick('speed', 'Flow speed', SPEEDS, 'Slow'),
@@ -81,7 +91,7 @@ export const textChange: CanvasEntry = {
         <MorphLinks
           morph={v.morph}
           signs={v.signs}
-          colour={v.colour}
+          colours={v.colours}
           duration={v.duration}
           flow={v.flow === 1}
           flowMs={SPEEDS[v.speed].ms}

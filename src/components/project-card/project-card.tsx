@@ -34,6 +34,10 @@ export interface ProjectCardProps {
   tuning?: ProjectCardThumbnailTuning;
   /** fetch the picture at once: for the cards on screen when the page opens */
   eager?: boolean;
+  /** where the words sit under the picture */
+  align?: 'start' | 'center';
+  /** its place in the list: the cards come in one after another */
+  order?: number;
 }
 
 /** the same resized file the project page will ask for */
@@ -83,15 +87,17 @@ function CardPhone({
   const { shown, ref, onLoad } = reveal;
   const { card, arrive } = useContext(LoadingContext);
   const reduce = useReducedMotion();
-  // one shape for everyone: the server cannot know about reduced motion
-  const away = { opacity: 0, y: arrive.rise, scale: arrive.from };
+  // one shape for everyone: the server cannot know about reduced motion. One
+  // transform string, not y and scale: motion runs that on the compositor, so a
+  // busy main thread cannot make it stutter
+  const away = { opacity: 0, transform: `translateY(${arrive.rise}px) scale(${arrive.from})` };
   return (
     <>
       {(card === 'outline' || card === 'both') && <ImageSkeleton src={src} shown={shown} look="shimmer" />}
       <motion.div
         className={styles.arrive}
         initial={false}
-        animate={shown ? { opacity: 1, y: 0, scale: 1 } : away}
+        animate={shown ? { opacity: 1, transform: 'translateY(0px) scale(1)' } : away}
         transition={
           !shown
             ? { duration: 0 }
@@ -143,6 +149,8 @@ export function ProjectCard({
   onProjectClick,
   tuning,
   eager,
+  align = 'start',
+  order = 0,
 }: ProjectCardProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPressed, setIsPressed] = useState(false);
@@ -205,8 +213,13 @@ export function ProjectCard({
   return (
     <motion.div
       className={styles.wrapper}
+      data-align={align}
       style={
-        { '--project-accent': accentSolid, '--skeleton-color': accentSolid } as React.CSSProperties
+        {
+          '--project-accent': accentSolid,
+          '--skeleton-color': accentSolid,
+          '--card-order': order,
+        } as React.CSSProperties
       }
     >
       <div className={styles.card}>

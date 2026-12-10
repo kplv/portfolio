@@ -57,12 +57,13 @@
   position: absolute;
 }
 
+/* invisible, so the arrows stay 20px: at least 44px each way to tap */
 .arrowButtonPrev::before {
-  inset: -12px -5px -12px -16px;
+  inset: -12px -8px -12px -16px;
 }
 
 .arrowButtonNext::before {
-  inset: -12px -16px -12px -5px;
+  inset: -12px -16px -12px -8px;
 }
 
 .arrowButton:focus-visible {

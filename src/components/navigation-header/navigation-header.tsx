@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Button } from '@/components/button';
 import { useMotionTokens } from '@/config/motion-tokens';
 import { getProjectByPathname, projects } from '@/data/projects';
+import { useResolvedProjectAccent } from '@/hooks/use-resolved-project-accent';
 import { BackButton } from './back-button';
 import styles from './navigation-header.module.css';
 
@@ -17,8 +18,9 @@ export function NavigationHeader() {
   const shouldReduceMotion = useReducedMotion();
   const tokens = useMotionTokens();
 
-  const isProjectRoute =
-    getProjectByPathname(pathname, projects) != null;
+  const project = getProjectByPathname(pathname, projects);
+  const isProjectRoute = project != null;
+  const accent = useResolvedProjectAccent(project);
 
   const isVisible =
     pathname === '/' || pathname === '/about' || isProjectRoute;
@@ -31,7 +33,8 @@ export function NavigationHeader() {
   const showThemeToggle = true;
 
   const handleNavigateHome = useCallback(() => {
-    router.push('/');
+    // the home page puts its own scroll back (RestoreHomeScroll)
+    router.push('/', { scroll: false });
   }, [router]);
 
   if (!isVisible) {
@@ -50,7 +53,7 @@ export function NavigationHeader() {
       >
         <div className={styles.leftSlot}>
           <AnimatePresence initial={false}>
-            {showBack && <BackButton key="nav-back" onClick={handleNavigateHome} />}
+            {showBack && <BackButton key="nav-back" onClick={handleNavigateHome} accent={accent} />}
           </AnimatePresence>
         </div>
         <div className={styles.rightSlot}>

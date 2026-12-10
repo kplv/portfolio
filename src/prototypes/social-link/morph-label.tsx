@@ -44,8 +44,9 @@ export interface MorphLabelProps {
   morph: Morph;
   /** ms */
   duration: number;
-  /** a gradient to run across the symbols, or null for the accent colour */
-  fill: string | null;
+  /** the colours a hover may take, one drawn at random each time; null is the
+   *  accent colour. Empty is the accent colour too. */
+  fills: (string | null)[];
   /** the gradient drifts while it shows */
   flow: boolean;
   /** one pass of the drift, ms */
@@ -94,7 +95,7 @@ export function MorphLabel({
   signs,
   morph,
   duration,
-  fill,
+  fills,
   flow,
   flowMs,
   mask,
@@ -105,9 +106,12 @@ export function MorphLabel({
   const ref = useRef<HTMLSpanElement>(null);
   const stage = useRef<HTMLSpanElement>(null);
   const [drawn, setDrawn] = useState<string | null>(null);
+  // the colour of the latest hover, kept after it so the plate leaves in it
+  const [picked, setPicked] = useState<string | null>(null);
   const reduce = useReducedMotion();
   const count = Array.from(name).length;
   const hovered = drawn ?? (held ? drawFixed(signs, count, count) : null);
+  const fill = drawn === null && held ? (fills[count % Math.max(1, fills.length)] ?? null) : picked;
   // emoji have colours of their own: they take the gradient only through a mask
   const painted = fill !== null && hovered !== null && (signs.tintable || mask === 'fill');
   const foiled = fill !== null && !signs.tintable && mask === 'foil' ? hovered : null;
@@ -116,7 +120,9 @@ export function MorphLabel({
     const link = ref.current?.closest('a');
     if (!link) return;
     const enter = (e: PointerEvent) => {
-      if (e.pointerType !== 'touch') setDrawn(draw(signs, count));
+      if (e.pointerType === 'touch') return;
+      setDrawn(draw(signs, count));
+      setPicked(fills.length ? fills[Math.floor(Math.random() * fills.length)] : null);
     };
     const leave = () => setDrawn(null);
     link.addEventListener('pointerenter', enter);
@@ -125,7 +131,7 @@ export function MorphLabel({
       link.removeEventListener('pointerenter', enter);
       link.removeEventListener('pointerleave', leave);
     };
-  }, [signs, count]);
+  }, [signs, count, fills]);
 
   useLayoutEffect(() => {
     const el = stage.current;
@@ -140,7 +146,7 @@ export function MorphLabel({
       window.clearTimeout(settled);
       el.querySelectorAll<HTMLElement>('[data-paint]').forEach((s) => delete s.dataset.paint);
     };
-  }, [painted, hovered, duration, morph]);
+  }, [painted, hovered, duration, morph, fill]);
 
   const lit = hovered !== null && highlight !== 'off';
 

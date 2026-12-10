@@ -1,18 +1,8 @@
-/* The ring is as wide as it would be on the home page's column, centred in
-   the case's column; narrower screens scale it down to fit. */
+/* one card per row, each as wide as the case's column */
 .root {
-  display: flex;
-  justify-content: center;
   width: 100%;
 }
 
-.ring {
-  width: 100%;
-  max-width: 520px;
-}
-
-/* the home page's line, centred under the ring */
-.caption {
-  margin-inline: auto;
-  text-align: center;
+.root .list {
+  grid-template-columns: minmax(0, 1fr);
 }

@@ -1,0 +1,102 @@
+.row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--text-primary-color);
+}
+
+.label {
+  font-size: var(--text-tertiary-size);
+  line-height: var(--text-tertiary-line-height);
+  color: color-mix(in srgb, var(--text-primary-color) 60%, transparent);
+}
+
+.details {
+  position: relative;
+}
+
+/* same height as the select pill */
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 100px;
+  background-color: color-mix(in oklch, var(--text-primary-color) 10%, transparent);
+  font-size: var(--text-tertiary-size);
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.pill::-webkit-details-marker {
+  display: none;
+}
+
+.pill::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.pill:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: 8px;
+  border-radius: 16px;
+  background-color: var(--background-color, Canvas);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.16), 0 0 0 1px rgb(0 0 0 / 0.06);
+  font-size: var(--text-tertiary-size);
+}
+
+.shortcuts {
+  display: flex;
+  gap: 4px;
+  padding: 0 4px 6px;
+}
+
+.shortcuts button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 100px;
+  background-color: color-mix(in oklch, var(--text-primary-color) 8%, transparent);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.option:hover {
+  background-color: color-mix(in oklch, var(--text-primary-color) 6%, transparent);
+}
+
+.option input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--text-primary-color);
+}
