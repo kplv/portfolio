@@ -67,11 +67,11 @@ export interface MorphLabelProps {
   /** the chance, 0 to 1, that a hover shows 3 to 5 emoji from any pack in
    *  place of the signs */
   surprise?: number;
+  /** on touch, a press rolls the signs (never the emoji: there's no room) and
+   *  they stay a moment after the finger lifts */
+  tap?: boolean;
   /** the packs a surprise draws from; any emoji pack if not given */
   surprisePacks?: SignSet[];
-  /** how many surprises it has in it, from when it mounts (a visit to the
-   *  page); none after that, so it stays a surprise */
-  surpriseLimit?: number;
   /** how long the widening takes, ms; the morph's duration if not given */
   growMs?: number;
   /** its easing, any CSS timing function */
@@ -79,6 +79,9 @@ export interface MorphLabelProps {
 }
 
 const EMOJI = /\p{Emoji_Presentation}/u;
+
+/* how long tapped signs stay after the finger lifts, ms */
+const TAP_HOLD_MS = 900;
 
 /* how the emoji of a surprise arrive and leave, whatever the links use */
 const SURPRISE_MORPH = MORPHS.find((m) => m.name === 'Smoke') ?? MORPHS[0];
@@ -134,7 +137,7 @@ export function MorphLabel({
   grow = false,
   surprise = 0,
   surprisePacks,
-  surpriseLimit = Infinity,
+  tap = false,
   growMs,
   growEase,
 }: MorphLabelProps) {
@@ -149,7 +152,9 @@ export function MorphLabel({
   const count = Array.from(name).length;
   // this hover drew emoji in place of the signs: they keep their own colours
   const [surprised, setSurprised] = useState(false);
-  const surprises = useRef(0);
+  // what the next hover does: roll the chance, bring the surprise back once,
+  // or rest (plain signs) after that, so emoji never show more than twice running
+  const turnNext = useRef<'chance' | 'encore' | 'rest'>('chance');
   // a surprise comes and goes in smoke
   const how = surprised ? SURPRISE_MORPH : morph;
   const hovered = drawn ?? (held ? drawFixed(signs, count, count) : null);
@@ -168,8 +173,9 @@ export function MorphLabel({
     const enter = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
       if (media && !window.matchMedia(media).matches) return;
-      const lucky = surprises.current < surpriseLimit && Math.random() < surprise;
-      if (lucky) surprises.current += 1;
+      const turn = turnNext.current;
+      const lucky = turn === 'encore' || (turn === 'chance' && Math.random() < surprise);
+      turnNext.current = turn === 'chance' && lucky ? 'encore' : turn === 'encore' ? 'rest' : 'chance';
       const next = lucky ? drawSurprise(surprisePacks) : draw(signs, count);
       setPicked(fills.length ? fills[Math.floor(Math.random() * fills.length)] : null);
       // in one render: torph takes the new preset before it changes the text,
@@ -178,13 +184,47 @@ export function MorphLabel({
       setDrawn(next);
     };
     const leave = () => setDrawn(null);
-    link.addEventListener('pointerenter', enter);
-    link.addEventListener('pointerleave', leave);
-    return () => {
-      link.removeEventListener('pointerenter', enter);
-      link.removeEventListener('pointerleave', leave);
+    // a finger "leaves" as it lifts: the tap's own hold decides when to go back
+    const exit = (e: PointerEvent) => {
+      if (tap && e.pointerType === 'touch') return;
+      leave();
     };
-  }, [signs, count, fills, media, surprise, surprisePacks, surpriseLimit]);
+    link.addEventListener('pointerenter', enter);
+    link.addEventListener('pointerleave', exit);
+
+    // touch: roll on the press, so it answers the finger at once; hold the
+    // signs long enough to read once it lifts, drop them if the press turns
+    // into a scroll
+    let held = 0;
+    const press = (e: PointerEvent) => {
+      if (!tap || e.pointerType !== 'touch') return;
+      window.clearTimeout(held);
+      setPicked(fills.length ? fills[Math.floor(Math.random() * fills.length)] : null);
+      setSurprised(false);
+      setDrawn(draw(signs, count));
+    };
+    const lift = (e: PointerEvent) => {
+      if (!tap || e.pointerType !== 'touch') return;
+      window.clearTimeout(held);
+      held = window.setTimeout(leave, TAP_HOLD_MS);
+    };
+    const cancel = (e: PointerEvent) => {
+      if (!tap || e.pointerType !== 'touch') return;
+      window.clearTimeout(held);
+      leave();
+    };
+    link.addEventListener('pointerdown', press);
+    link.addEventListener('pointerup', lift);
+    link.addEventListener('pointercancel', cancel);
+    return () => {
+      window.clearTimeout(held);
+      link.removeEventListener('pointerenter', enter);
+      link.removeEventListener('pointerleave', exit);
+      link.removeEventListener('pointerdown', press);
+      link.removeEventListener('pointerup', lift);
+      link.removeEventListener('pointercancel', cancel);
+    };
+  }, [signs, count, fills, media, surprise, surprisePacks, tap]);
 
   useLayoutEffect(() => {
     const el = stage.current;

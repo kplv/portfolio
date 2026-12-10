@@ -75,6 +75,8 @@ export interface MorphSettings {
   highlight: Highlight;
   spring: HighlightSpring;
   held: boolean;
+  /** on touch, a tap rolls the signs */
+  tap?: boolean;
   /** the names change only while this media query matches */
   media?: string;
   /** a hovered link widens to its line, the ones after it moving along */
@@ -90,8 +92,6 @@ export interface MorphSettings {
   /** where a surprise's emoji come from: the hovered link's own themes, or
    *  any emoji pack */
   surpriseFrom?: 'link' | 'any';
-  /** surprises each link has per visit */
-  surpriseLimit?: number;
 }
 
 
@@ -110,6 +110,7 @@ export function settingsFrom(v: LinksValues): MorphSettings {
     held: false,
     // a mouse: touch keeps the plain names, and the row never has to make room
     media: '(hover: hover) and (pointer: fine)',
+    tap: v.tap,
     grow: v.room.makeRoom,
     growMs: v.room.roomMs,
     growEase: GROW_EASES.find((e) => e.name === v.room.easing)?.value,
@@ -117,7 +118,6 @@ export function settingsFrom(v: LinksValues): MorphSettings {
     gap: v.room.gap === 32 ? undefined : v.room.gap,
     surprise: v.emojiChance,
     surpriseFrom: v.emojiFrom === 'Any pack' ? 'any' : 'link',
-    surpriseLimit: v.emojiTimes,
   };
 }
 
@@ -138,12 +138,12 @@ export function MorphLinks({
   spring,
   held,
   media,
+  tap,
   grow,
   growMs,
   growEase,
   surprise,
   surpriseFrom = 'link',
-  surpriseLimit,
 }: MorphSettings) {
   const fills = useMemo(
     () => COLOURS.filter((_, i) => colours & (1 << i)).map((c) => c.fill),
@@ -172,12 +172,12 @@ export function MorphLinks({
               spring={spring}
               held={held}
               media={media}
+              tap={tap}
               grow={grow}
               growMs={growMs}
               growEase={growEase}
               surprise={surprise}
               surprisePacks={surpriseFrom === 'link' ? LINK_PACKS[key] : undefined}
-              surpriseLimit={surpriseLimit}
             />
           }
         />

@@ -18,8 +18,8 @@ export const HOME_LINKS = {
   morphMs: [180, 60, 800, 20],
   // the chance a hover shows 3 to 5 emoji from any pack instead
   emojiChance: [0.3, 0, 1, 0.05],
-  // how many times each link can surprise per visit: then only its signs
-  emojiTimes: [2, 1, 10, 1],
+  // on phones a tap rolls the signs (emoji stay a mouse thing)
+  tap: true,
   // from the hovered link's own themes (work, pictures, rides…), or any pack
   emojiFrom: {
     type: 'select' as const,
@@ -59,7 +59,7 @@ export interface LinksValues {
   morphMs: number;
   emojiChance: number;
   emojiFrom: string;
-  emojiTimes: number;
+  tap: boolean;
   colours: Record<string, boolean>;
   flow: boolean;
   flowSpeed: string;
@@ -73,7 +73,7 @@ export const HOME_VALUES: LinksValues = {
   morphMs: HOME_LINKS.morphMs[0],
   emojiChance: HOME_LINKS.emojiChance[0],
   emojiFrom: HOME_LINKS.emojiFrom.default,
-  emojiTimes: HOME_LINKS.emojiTimes[0],
+  tap: HOME_LINKS.tap,
   colours: Object.fromEntries(COLOURS.map((c) => [c.name, Boolean((HOME_LINKS.colours as Record<string, unknown>)[c.name])])),
   flow: HOME_LINKS.flow,
   flowSpeed: HOME_LINKS.flowSpeed.default,

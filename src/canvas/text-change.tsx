@@ -100,6 +100,7 @@ export const textChange: CanvasEntry = {
         pick('highlight', 'Highlight', HIGHLIGHTS, 'Off'),
         pick('spring', 'Highlight spring', SPRINGS, 'Springy'),
         onOff('held', 'Hold hover', 0),
+        onOff('tap', 'Roll on tap', HOME_VALUES.tap ? 1 : 0),
         {
           key: 'surprise',
           label: 'Emoji chance (%)',
@@ -107,14 +108,6 @@ export const textChange: CanvasEntry = {
           max: 100,
           step: 5,
           value: Math.round(HOME_VALUES.emojiChance * 100),
-        },
-        {
-          key: 'emojiTimes',
-          label: 'Emoji times per link',
-          min: 1,
-          max: 10,
-          step: 1,
-          value: HOME_VALUES.emojiTimes,
         },
         {
           kind: 'select',
@@ -162,9 +155,9 @@ export const textChange: CanvasEntry = {
             highlight={HIGHLIGHTS[v.highlight].value}
             spring={SPRINGS[v.spring].value}
             held={v.held === 1}
+          tap={v.tap === 1}
           surprise={v.surprise / 100}
           surpriseFrom={v.emojiFrom === 1 ? 'any' : 'link'}
-          surpriseLimit={v.emojiTimes}
             grow={v.grow === 1}
             growMs={v.growMs}
             growEase={GROW_EASES[v.growEase].value}
