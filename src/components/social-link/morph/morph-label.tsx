@@ -4,9 +4,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { motion, useReducedMotion } from 'motion/react';
 import { TextMorph } from 'torph/react';
 import { EASE_OUT_QUINT, SPRING_THUMBNAIL_HOVER } from '@/config/animations';
-import type { Morph } from './morphs';
-import { draw, drawFixed, type SignSet } from './signs';
-import styles from './social-link-proto.module.css';
+import { MORPHS, type Morph } from './morphs';
+import { draw, drawFixed, drawSurprise, type SignSet } from './signs';
+import styles from './morph.module.css';
 
 /** how emoji take the colour: not at all, through them, or filling their shape */
 export type EmojiMask = 'off' | 'foil' | 'fill';
@@ -57,7 +57,28 @@ export interface MorphLabelProps {
   spring: HighlightSpring;
   /** show the hover state without a pointer, to judge it */
   held?: boolean;
+  /** it changes only while this media query matches */
+  media?: string;
+  /** it widens to the line it shows, so what follows it in a row moves along
+   *  to make room; otherwise it keeps the name's width and the line runs over.
+   *  Only for words (Copy): symbols come one per letter of the name, near
+   *  enough its width, so the row stays still for them */
+  grow?: boolean;
+  /** the chance, 0 to 1, that a hover shows 3 to 5 emoji from any pack in
+   *  place of the signs */
+  surprise?: number;
+  /** the packs a surprise draws from; any emoji pack if not given */
+  surprisePacks?: SignSet[];
+  /** how long the widening takes, ms; the morph's duration if not given */
+  growMs?: number;
+  /** its easing, any CSS timing function */
+  growEase?: string;
 }
+
+const EMOJI = /\p{Emoji_Presentation}/u;
+
+/* how the emoji of a surprise arrive and leave, whatever the links use */
+const SURPRISE_MORPH = MORPHS.find((m) => m.name === 'Smoke') ?? MORPHS[0];
 
 /** offsetLeft up to `root`; transforms in flight do not count */
 function leftIn(node: HTMLElement, root: HTMLElement) {
@@ -73,7 +94,11 @@ function leftIn(node: HTMLElement, root: HTMLElement) {
 function paint(root: HTMLElement) {
   const letters = [...root.querySelectorAll<HTMLElement>('span')].filter(
     // the innermost spans with words in them; torph keeps measuring elements inside some
-    (s) => !s.querySelector('span') && s.textContent && !s.closest('[torph-sr]'),
+    (s) =>
+      !s.querySelector('span') &&
+      s.textContent &&
+      // torph's copy for screen readers, and the emoji laid back on top
+      !s.closest('[torph-sr], [data-kept]'),
   );
   const lefts = letters.map((s) => leftIn(s, root));
   const width = Math.max(1, ...letters.map((s, i) => lefts[i] + s.offsetWidth));
@@ -102,27 +127,49 @@ export function MorphLabel({
   highlight,
   spring,
   held,
+  media,
+  grow = false,
+  surprise = 0,
+  surprisePacks,
+  growMs,
+  growEase,
 }: MorphLabelProps) {
   const ref = useRef<HTMLSpanElement>(null);
+  const sizer = useRef<HTMLSpanElement>(null);
+  const measure = useRef<HTMLSpanElement>(null);
   const stage = useRef<HTMLSpanElement>(null);
   const [drawn, setDrawn] = useState<string | null>(null);
   // the colour of the latest hover, kept after it so the plate leaves in it
   const [picked, setPicked] = useState<string | null>(null);
   const reduce = useReducedMotion();
   const count = Array.from(name).length;
+  // this hover drew emoji in place of the signs: they keep their own colours
+  const [surprised, setSurprised] = useState(false);
+  // a surprise comes and goes in smoke
+  const how = surprised ? SURPRISE_MORPH : morph;
   const hovered = drawn ?? (held ? drawFixed(signs, count, count) : null);
+  const tintable = signs.tintable && !surprised;
   const fill = drawn === null && held ? (fills[count % Math.max(1, fills.length)] ?? null) : picked;
   // emoji have colours of their own: they take the gradient only through a mask
-  const painted = fill !== null && hovered !== null && (signs.tintable || mask === 'fill');
-  const foiled = fill !== null && !signs.tintable && mask === 'foil' ? hovered : null;
+  const painted = fill !== null && hovered !== null && (tintable || mask === 'fill');
+  const foiled = fill !== null && !tintable && mask === 'foil' ? hovered : null;
+  // words that take the colour with an emoji among them (Copy's heart): the
+  // colour would fill the emoji's shape, so its own colours go back on top
+  const kept = painted && tintable && hovered && EMOJI.test(hovered) ? hovered : null;
 
   useEffect(() => {
     const link = ref.current?.closest('a');
     if (!link) return;
     const enter = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
-      setDrawn(draw(signs, count));
+      if (media && !window.matchMedia(media).matches) return;
+      const lucky = Math.random() < surprise;
+      const next = lucky ? drawSurprise(surprisePacks) : draw(signs, count);
       setPicked(fills.length ? fills[Math.floor(Math.random() * fills.length)] : null);
+      // in one render: torph takes the new preset before it changes the text,
+      // so the emoji arrive in smoke
+      setSurprised(lucky);
+      setDrawn(next);
     };
     const leave = () => setDrawn(null);
     link.addEventListener('pointerenter', enter);
@@ -131,7 +178,7 @@ export function MorphLabel({
       link.removeEventListener('pointerenter', enter);
       link.removeEventListener('pointerleave', leave);
     };
-  }, [signs, count, fills]);
+  }, [signs, count, fills, media, surprise, surprisePacks]);
 
   useLayoutEffect(() => {
     const el = stage.current;
@@ -146,13 +193,74 @@ export function MorphLabel({
       window.clearTimeout(settled);
       el.querySelectorAll<HTMLElement>('[data-paint]').forEach((s) => delete s.dataset.paint);
     };
-  }, [painted, hovered, duration, morph, fill]);
+  }, [painted, hovered, duration, how, fill]);
 
   const lit = hovered !== null && highlight !== 'off';
 
+  // from the width it has to the width it needs: set where it starts, then
+  // where it goes on the next frame, so the change is a transition
+  // straight on the element: px while it grows or shrinks back, the name's own
+  // width (auto) otherwise
+  // words and emoji have a length of their own; signs come one per letter
+  const growing = grow && (signs.phrase !== undefined || surprised);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !sizer.current) return;
+    if (!growing) {
+      el.style.width = '';
+      return;
+    }
+    const name = sizer.current.offsetWidth;
+    const target = hovered !== null && measure.current ? Math.max(name, measure.current.offsetWidth) : name;
+    const from = el.offsetWidth;
+    if (Math.round(from) === Math.round(target) && hovered === null) {
+      el.style.width = '';
+      return;
+    }
+    el.style.width = `${from}px`;
+    const frame = requestAnimationFrame(() => {
+      el.style.width = `${target}px`;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [growing, hovered]);
+
+  // the icon beside the label takes the same colour, flowing with it
+  useLayoutEffect(() => {
+    const link = ref.current?.closest('a');
+    const el = stage.current;
+    if (!link || !el) return;
+    link.style.setProperty('--fill', fill ?? 'linear-gradient(var(--mint-500), var(--mint-500))');
+    link.style.setProperty('--flow-ms', `${flowMs}ms`);
+    if (hovered !== null) link.style.setProperty('--span', `${el.offsetWidth}px`);
+    link.toggleAttribute('data-morph-lit', hovered !== null);
+    link.toggleAttribute('data-morph-flow', hovered !== null && flow);
+  }, [fill, hovered, flow, flowMs]);
+
   return (
-    <span ref={ref} className={styles.slot}>
-      <span className={styles.sizer}>{name}</span>
+    <span
+      ref={ref}
+      className={styles.slot}
+      data-grow={growing || undefined}
+      style={
+        {
+          '--morph-ms': `${duration}ms`,
+          '--grow-ms': `${growMs ?? duration}ms`,
+          ...(growEase ? { '--grow-ease': growEase } : {}),
+        } as CSSProperties
+      }
+      // back at the name's width: let it follow the name again
+      onTransitionEnd={(e) => {
+        if (e.target === e.currentTarget && hovered === null) e.currentTarget.style.width = '';
+      }}
+    >
+      <span ref={sizer} className={styles.sizer}>
+        {name}
+      </span>
+      {growing && hovered !== null && (
+        <span ref={measure} className={styles.measure} aria-hidden>
+          {hovered}
+        </span>
+      )}
       <span
         ref={stage}
         className={styles.stage}
@@ -179,15 +287,29 @@ export function MorphLabel({
           }}
         />
         <TextMorph
-          // a new preset starts a new instance
+          // a new preset from the settings starts a new instance; a surprise
+          // only reconfigures this one, so its change still animates
           key={morph.name}
           as="span"
           duration={duration}
-          plugins={morph.plugins}
-          {...(morph.spring ? { ease: morph.spring(duration) } : {})}
+          plugins={how.plugins}
+          {...(how.spring ? { ease: how.spring(duration) } : {})}
         >
           {hovered ?? name}
         </TextMorph>
+        {kept !== null && (
+          <span key={kept} className={styles.kept} data-kept>
+            {Array.from(new Intl.Segmenter().segment(kept), ({ segment }, i) =>
+              EMOJI.test(segment) ? (
+                <span key={i}>{segment}</span>
+              ) : (
+                <span key={i} className={styles.keptGap}>
+                  {segment}
+                </span>
+              ),
+            )}
+          </span>
+        )}
         {foiled !== null && (
           // a second copy of the emoji, as colour in their shape, over the first
           <span key={foiled} className={styles.foil}>

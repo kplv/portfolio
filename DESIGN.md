@@ -62,3 +62,13 @@ what you were about to build, the rule wins; ask before breaking it.
 - **A media gallery is always judged with videos as well as images. Only the current picture and its neighbours load, and a video plays only while it is the current one.**
   Why: performant loading.
   <!-- 2026-11-17: "plus id test with a video as well? we need to think about performant loading of one" -->
+
+## Home links
+
+- On hover with a mouse, each name glitches (torph, 180ms) into block characters, one per letter (v3 from the Links panel, 10 December 2026). On 30% of hovers it turns into 3 to 5 emoji instead, in their own colours, arriving and leaving in smoke. They come from one of the hovered link's three small themes (LinkedIn: office, growth, people; Are.na: pictures, collecting, finds; About: rides, days, making), so they read together as a little joke about the link; "Emoji from: Any pack" in the panel draws from every emoji pack instead. Each hover draws one colour at random from Polychrome, Negative, Blue chips, Mult, Spectral and Lucky card, run across the signs and flowing at medium speed; the icon takes the same colour. The settings live as plain values in `src/components/social-link/morph/home-links.ts`, which the dev Links panel (DialKit) shows and its Save changes writes back to. Copy (LinkedIn → "More work", Are.na → "More pics", About → "More me") stays one of the signs to choose.
+- The links stay close: 32px apart on desktop, 24px on phones (16px at 320px). A hovered link widens to its line as it morphs (200ms, ease in out) and the links after it slide along, keeping the gap before the next; they slide back on leave. Only for words (Copy) and emoji: signs that come one per letter of the name (Blocks, Shapes and the rest) keep its width and the row stays still. Only with a mouse: touch keeps the plain names, so the row never needs the room. (10 December 2026, from an Agentation comment: "we only need to reserve space if there is a mouse, so let's aim to have them closer".)
+- No fade on hover: the morph is the hover.
+
+## End of a project
+
+- The two cards wait until the section's top is a tenth of the way up the screen, then come in together, one after the other (140ms apart, 875ms each: 1.75 times the home page's pace, since they are seen once at the end of a read). Same on a phone. No movement under reduced motion.

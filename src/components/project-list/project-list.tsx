@@ -10,12 +10,15 @@ export interface ProjectListProps extends Omit<HTMLMotionProps<'div'>, 'children
   onProjectClick?: (project: Project) => void;
   /** where each card's words sit under its picture */
   align?: 'start' | 'center';
+  /** when the cards come in (see ProjectCard) */
+  arrive?: 'load' | 'scroll';
 }
 
 export function ProjectList({
   projects,
   onProjectClick,
   align,
+  arrive,
   className,
   ...motionProps
 }: ProjectListProps) {
@@ -32,6 +35,7 @@ export function ProjectList({
           onProjectClick={onProjectClick}
           align={align}
           order={i}
+          arrive={arrive}
         />
       ))}
     </motion.div>

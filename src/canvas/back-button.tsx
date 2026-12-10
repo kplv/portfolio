@@ -1,9 +1,9 @@
-"use client";
+'use client';
 
-import { BackButton } from "@/components/navigation-header/back-button";
-import { useResolvedProjectAccent } from "@/hooks/use-resolved-project-accent";
-import { projects, type Project } from "@/data/projects";
-import type { CanvasEntry } from "./registry";
+import { BackButton } from '@/components/navigation-header/back-button';
+import { useResolvedProjectAccent } from '@/hooks/use-resolved-project-accent';
+import { projects, type Project } from '@/data/projects';
+import type { CanvasEntry } from './registry';
 
 /** room for the 16px it pulls itself left by in the header */
 function Room({ children }: { children: React.ReactNode }) {
@@ -20,9 +20,9 @@ function OnProject({ project }: { project: Project }) {
 }
 
 export const backButton: CanvasEntry = {
-  id: "back-button",
-  title: "Go Back",
-  note: "On a project it takes the project’s colour, as its card’s name does, over a faint tint of it. On /about it stays plain. Switch the theme to see dark.",
+  id: 'back-button',
+  title: 'Go Back',
+  note: 'On a project it takes the project’s colour, as its card’s name does, over a faint tint of it. On /about it stays plain. Switch the theme to see dark.',
   frames: [
     ...projects
       .filter((p) => !p.hidden)
@@ -33,7 +33,7 @@ export const backButton: CanvasEntry = {
         render: () => <OnProject project={p} />,
       })),
     {
-      label: "On /about",
+      label: 'On /about',
       width: 240,
       height: 100,
       render: () => (

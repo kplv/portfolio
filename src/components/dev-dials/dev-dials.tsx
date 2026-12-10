@@ -10,3 +10,9 @@ export const DevDialRoot =
   process.env.NODE_ENV === 'development'
     ? dynamic(() => import('@/components/dialkit-root').then((m) => m.DialKitRoot), { ssr: false })
     : () => null;
+
+/** The home links' panel (see links-dials.tsx). Nothing in production. */
+export const DevLinksDials =
+  process.env.NODE_ENV === 'development'
+    ? dynamic(() => import('./links-dials'), { ssr: false })
+    : () => null;

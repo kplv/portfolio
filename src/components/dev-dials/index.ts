@@ -1,1 +1,1 @@
-export { DevDialRoot } from './dev-dials';
+export { DevDialRoot, DevLinksDials } from './dev-dials';

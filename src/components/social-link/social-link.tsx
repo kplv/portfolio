@@ -14,6 +14,9 @@ export interface SocialLinkProps {
   /** The visible label, normally a string. */
   text: ReactNode;
   icon?: ReactNode;
+  /** dims the whole link, icon included, on hover; off where the label has a
+   *  hover animation of its own */
+  fade?: boolean;
   /** CSS color or gradient (e.g. display token). Defaults to `--text-display-gradient`. */
   accent?: string;
 }
@@ -24,7 +27,7 @@ function isExternalHref(href: string): boolean {
 
 const MotionLink = motion.create(Link);
 
-export function SocialLink({ href, text, icon, accent }: SocialLinkProps) {
+export function SocialLink({ href, text, icon, accent, fade = true }: SocialLinkProps) {
   const shouldReduceMotion = useReducedMotion();
   const tokens = useMotionTokens();
   const external = isExternalHref(href);
@@ -48,7 +51,7 @@ export function SocialLink({ href, text, icon, accent }: SocialLinkProps) {
       className={styles.link}
       style={linkStyle}
       whileHover={
-        shouldReduceMotion
+        shouldReduceMotion || !fade
           ? undefined
           : {
               opacity: tokens.link.hoverOpacity,

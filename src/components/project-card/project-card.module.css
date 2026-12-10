@@ -39,6 +39,19 @@
   }
 }
 
+/* At the end of a project: the cards wait in their starting pose until the
+   section is scrolled to, then come in one after the other, 1.75 times as
+   slow as on the home page: they are seen once, at the end of a read. */
+.wrapper[data-arrive='scroll'] {
+  animation-duration: 875ms;
+  animation-delay: calc(var(--card-order, 0) * 140ms);
+  animation-play-state: paused;
+}
+
+:global([data-cards-shown]) .wrapper[data-arrive='scroll'] {
+  animation-play-state: running;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wrapper {
     animation: none;

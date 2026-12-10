@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useCallback, useLayoutEffect, useMemo } from 'react';
+import { useEffect, useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { usePathname, useRouter } from 'next/navigation';
 import { AboutSectionContent } from '@/components/about-client/about-client';
@@ -8,9 +8,8 @@ import { useSectionEntrance } from '@/hooks/use-section-entrance';
 import { IntroText } from '@/components/intro-text';
 import { ProjectDetail } from '@/components/project-detail';
 import { ProjectList } from '@/components/project-list';
-import { ArenaIcon } from '@/components/icons/arena-icon';
-import { LinkedInIcon } from '@/components/icons/linkedin-icon';
-import { SocialLink } from '@/components/social-link/social-link';
+import { DevDialRoot, DevLinksDials } from '@/components/dev-dials';
+import { HOME_MORPH, MorphLinks } from '@/components/social-link/morph';
 import { SocialLinkList } from '@/components/social-link-list/social-link-list';
 import {
   ABOUT_PRESENCE_BRIDGE,
@@ -72,6 +71,8 @@ export function HomeClient({ projects, className }: HomeClientProps) {
   const showNavPadding = isHome || isAbout || isProject;
 
   const router = useRouter();
+  // the home links' settings; the dev panel can change them
+  const [links, setLinks] = useState(HOME_MORPH);
 
   /** Home shows only visible projects; hidden ones keep their routes. */
   const homeProjects = useMemo(
@@ -147,23 +148,14 @@ export function HomeClient({ projects, className }: HomeClientProps) {
                 />
 
                 <MotionSocialLinkList
+                  style={links.gap === undefined ? undefined : { gap: links.gap }}
                   variants={homeSectionVariants}
                   custom={{ enterOrder: 1, exitOrder: 1 }}
                   {...entrance(1)}
                   animate={shouldReduceMotion ? reducedState : 'show'}
                   exit={shouldReduceMotion ? reducedState : 'exit'}
                 >
-                  <SocialLink
-                    href="https://www.linkedin.com/in/deniskplv/"
-                    text="LinkedIn"
-                    icon={<LinkedInIcon />}
-                  />
-                  <SocialLink
-                    href="https://www.are.na/denis-kopylov/channels"
-                    text="Are.na"
-                    icon={<ArenaIcon />}
-                  />
-                  <SocialLink href="/about" text="About" />
+                  <MorphLinks {...links} />
                 </MotionSocialLinkList>
 
                 <MotionProjectList
@@ -182,6 +174,9 @@ export function HomeClient({ projects, className }: HomeClientProps) {
           </AnimatePresence>
         </div>
       </main>
+      {/* development only: the panel for the links, and the root it shows in */}
+      <DevLinksDials onChange={setLinks} />
+      <DevDialRoot />
     </div>
   );
 }

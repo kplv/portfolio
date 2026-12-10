@@ -14,6 +14,8 @@ export interface SignSet {
   tintable: boolean;
   /** whole inputs: a hover shows one of these, never loose glyphs */
   codes?: string[];
+  /** words, not signs: a hover always shows exactly this */
+  phrase?: string;
 }
 
 const emoji = (name: string, glyphs: string): SignSet => ({
@@ -82,13 +84,27 @@ const RELATED: Record<LinkKey, SignSet> = {
   about: emoji('Related', '👋 🙂 🧔 ✏️ 🎨 ☕ 🌍 🎧 🚲 💡 🛠️ 🪴 📖 🧠 ✨ 🏡'),
 };
 
+/* a line about what is behind each link, in place of its name */
+const phrase = (text: string): SignSet => ({ name: 'Copy', glyphs: [], tintable: true, phrase: text });
+const COPY: Record<LinkKey, SignSet> = {
+  linkedin: phrase('More work'),
+  arena: phrase('More pics'),
+  about: phrase('More me'),
+};
+
 /** the chosen set, as it is for one link */
 export const setFor = (index: number, link: LinkKey): SignSet =>
-  SIGNS[index].name === 'Related' ? RELATED[link] : SIGNS[index];
+  SIGNS[index].name === 'Related'
+    ? RELATED[link]
+    : SIGNS[index].name === 'Copy'
+      ? COPY[link]
+      : SIGNS[index];
 
 export const SIGNS: SignSet[] = [
   // stands for whichever of RELATED fits the link
   RELATED.linkedin,
+  // stands for whichever line of COPY belongs to the link
+  COPY.linkedin,
   emoji('Work', '💼 🤝 📈 🧠 🚀 🎯 💬 📎 🗂️ 📌 🔗 🧩 ✏️ 📐 💡 🛠️'),
   emoji('Joker', '🃏 🎲 🎰 💰 🪙 👑 💎 🔮 🧿 🎩 🍒 🌶️ 🔥 ⚡ 🌀 🎭'),
   emoji('Fruit machine', '🍒 🍋 🍊 🍇 🍉 🍓 🍑 🍍 🥝 🍌 🍐 🫐 🥭 🍏'),
@@ -132,6 +148,7 @@ function fitting(codes: string[], count: number): string[] {
 
 /** `count` different glyphs from a set, in a new order each call */
 export function draw(set: SignSet, count: number): string {
+  if (set.phrase) return set.phrase;
   if (set.codes) {
     const options = fitting(set.codes, count);
     return options[Math.floor(Math.random() * options.length)];
@@ -147,6 +164,7 @@ export function draw(set: SignSet, count: number): string {
 
 /** the same pick every time for a seed, for a held state that must not differ between server and client */
 export function drawFixed(set: SignSet, count: number, seed = 0): string {
+  if (set.phrase) return set.phrase;
   if (set.codes) {
     const options = fitting(set.codes, count);
     return options[(seed * 3 + 1) % options.length];
@@ -155,4 +173,36 @@ export function drawFixed(set: SignSet, count: number, seed = 0): string {
     { length: count },
     (_, i) => set.glyphs[(seed * 3 + i * 5 + 1) % set.glyphs.length],
   ).join('');
+}
+
+/** the packs of emoji, the link-specific ones included */
+export const EMOJI_PACKS: SignSet[] = [
+  ...Object.values(RELATED),
+  ...SIGNS.filter((set) => !set.tintable && set.name !== 'Related'),
+];
+
+/* small themes for what is behind each link: a surprise takes one, so its few
+   emoji read together, as a little joke about the link */
+export const LINK_PACKS: Record<LinkKey, SignSet[]> = {
+  linkedin: [
+    emoji('Office', '💼 🖥️ 📎 🗂️ 📅 ☕ 🖊️ 📋'),
+    emoji('Growth', '📈 🚀 🎯 🏆 💡 ⭐ 💪 🔝'),
+    emoji('People', '🤝 👋 🧑‍💻 👩‍💼 🗣️ 💬 ✉️ 🎓'),
+  ],
+  arena: [
+    emoji('Pictures', '🖼️ 📷 🎞️ 🎨 🖍️ 📸 🌅 🗺️'),
+    emoji('Collecting', '📌 🗃️ 🧷 🔖 📚 🗂️ 🧩 🪄'),
+    emoji('Finds', '🐚 💎 🪩 🏺 🪞 🍄 🌸 🦋'),
+  ],
+  about: [
+    emoji('Rides', '🚲 🛞 ⛰️ 🌲 🗺️ 🌤️ 🏁 💨'),
+    emoji('Days', '☕ 🎧 📖 🪴 🍜 🏡 🌙 🎮'),
+    emoji('Making', '✏️ 🛠️ 🎨 💡 🧠 ✨ 🧪 🎛️'),
+  ],
+};
+
+/** a few emoji from one of `packs` picked at random: between `min` and `max` of them */
+export function drawSurprise(packs: SignSet[] = EMOJI_PACKS, min = 3, max = 5): string {
+  const pack = packs[Math.floor(Math.random() * packs.length)];
+  return draw(pack, min + Math.floor(Math.random() * (max - min + 1)));
 }

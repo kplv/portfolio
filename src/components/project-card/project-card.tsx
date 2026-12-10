@@ -38,6 +38,10 @@ export interface ProjectCardProps {
   align?: 'start' | 'center';
   /** its place in the list: the cards come in one after another */
   order?: number;
+  /** when it comes in: as the page loads, or once a list around it says
+   *  `data-cards-shown` (the cards at the end of a project, as they are
+   *  scrolled to) */
+  arrive?: 'load' | 'scroll';
 }
 
 /** the same resized file the project page will ask for */
@@ -151,6 +155,7 @@ export function ProjectCard({
   eager,
   align = 'start',
   order = 0,
+  arrive = 'load',
 }: ProjectCardProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPressed, setIsPressed] = useState(false);
@@ -214,6 +219,7 @@ export function ProjectCard({
     <motion.div
       className={styles.wrapper}
       data-align={align}
+      data-arrive={arrive}
       style={
         {
           '--project-accent': accentSolid,
